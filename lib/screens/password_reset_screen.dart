@@ -52,7 +52,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
 
       setState(() {
         _success = true;
-        _message = 'Senha alterada com sucesso. Voce ja pode continuar usando o Oria.';
+        _message = 'Senha alterada com sucesso. Você já pode continuar usando o Oria.';
       });
 
       await Future<void>.delayed(const Duration(milliseconds: 900));
@@ -62,7 +62,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
 
       setState(() {
         _success = false;
-        _message = 'Nao consegui alterar a senha. Abra o link novamente ou solicite outro e-mail.';
+        _message = 'Não consegui alterar a senha. Abra o link novamente ou solicite outro e-mail.';
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -156,7 +156,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                             },
                             validator: (value) {
                               if (value != _passwordController.text) {
-                                return 'As senhas nao conferem.';
+                                return 'As senhas não conferem.';
                               }
                               return null;
                             },

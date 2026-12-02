@@ -44,9 +44,9 @@ class MonthScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
           children: [
             PageIntro(
-              eyebrow: 'VISAO DO MES',
+              eyebrow: 'VISÃO DO MÊS',
               title: 'Fechamento mensal',
-              subtitle: 'Confira grupos, totais e lancamentos da ${house.name}.',
+              subtitle: 'Confira grupos, totais e lançamentos da ${house.name}.',
               trailing: IconButton.filledTonal(
                 onPressed: onRefresh,
                 icon: const Icon(Icons.refresh_rounded),
@@ -137,7 +137,7 @@ class _GroupSection extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${entries.length} lancamento(s) no grupo',
+              '${entries.length} lançamento(s) no grupo',
               style: const TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
@@ -192,7 +192,7 @@ class _EmptyMonth extends StatelessWidget {
         border: Border.all(color: OriaTheme.cardBorder),
       ),
       child: const Text(
-        'Esse mes ainda esta vazio. Adicione lancamentos pelo botao + e acompanhe tudo por aqui.',
+        'Esse mês ainda está vazio. Adicione lançamentos pelo botão + e acompanhe tudo por aqui.',
         textAlign: TextAlign.center,
         style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600, height: 1.4),
       ),

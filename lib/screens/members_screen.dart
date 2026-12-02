@@ -284,7 +284,7 @@ class _MembersScreenState extends State<MembersScreen> {
               if (_error != null) ...[
                 _NoticeCard(
                   icon: Icons.warning_rounded,
-                  title: 'Membros indisponiveis',
+                  title: 'Membros indisponíveis',
                   subtitle: _error!,
                 ),
                 const SizedBox(height: 12),

@@ -50,7 +50,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Nao consegui abrir a tela do porquinho agora.';
+        _error = 'Não consegui abrir a tela do porquinho agora.';
       });
     }
   }
@@ -154,7 +154,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
             ],
             if (_error != null)
               _ErrorCard(
-                title: 'Metas indisponiveis',
+                title: 'Metas indisponíveis',
                 message: _error!,
                 onRetry: _reload,
               )

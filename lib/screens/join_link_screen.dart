@@ -54,7 +54,7 @@ class _JoinLinkScreenState extends State<JoinLinkScreen> {
 
       setState(() {
         _loading = false;
-        _error = 'Link invalido ou indisponivel.';
+        _error = 'Link inválido ou indisponível.';
       });
     }
   }
@@ -133,7 +133,7 @@ class _JoinLinkScreenState extends State<JoinLinkScreen> {
                     ),
                     const SizedBox(height: 18),
                     const Text(
-                      'Entrar na familia',
+                      'Entrar na família',
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w900,
@@ -148,7 +148,7 @@ class _JoinLinkScreenState extends State<JoinLinkScreen> {
                       )
                     else if (preview != null) ...[
                       const Text(
-                        'Voce recebeu um link para acessar o grupo:',
+                        'Você recebeu um link para acessar o grupo:',
                         style: TextStyle(
                           color: OriaTheme.muted,
                           fontWeight: FontWeight.w700,
@@ -175,8 +175,8 @@ class _JoinLinkScreenState extends State<JoinLinkScreen> {
                         ),
                         child: Text(
                           valid
-                              ? 'Link de uso unico. Expira em aproximadamente ${_timeLeft(preview.expiresAt)}.'
-                              : 'Este link ja foi usado, cancelado ou expirou.',
+                              ? 'Link de uso único. Expira em aproximadamente ${_timeLeft(preview.expiresAt)}.'
+                              : 'Este link já foi usado, cancelado ou expirou.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: valid
@@ -196,7 +196,7 @@ class _JoinLinkScreenState extends State<JoinLinkScreen> {
                       onPressed: _loading || _joining || !valid ? null : _join,
                       icon: const Icon(Icons.check_rounded),
                       label: Text(
-                        _joining ? 'Entrando...' : 'Entrar na familia',
+                        _joining ? 'Entrando...' : 'Entrar na família',
                       ),
                     ),
                   ],

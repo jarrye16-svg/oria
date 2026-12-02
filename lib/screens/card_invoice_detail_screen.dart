@@ -70,7 +70,7 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
   }
 
   String get _statusLabel {
-    if (_entries.isEmpty) return 'Sem lancamentos';
+    if (_entries.isEmpty) return 'Sem lançamentos';
     if (_allPaid) return 'Paga';
     if (_paidCount > 0) return 'Parcial';
     return 'Aberta';
@@ -125,7 +125,7 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nao consegui atualizar este item.')),
+        const SnackBar(content: Text('Não consegui atualizar este item.')),
       );
     }
   }
@@ -186,7 +186,7 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nao consegui atualizar a fatura.')),
+        const SnackBar(content: Text('Não consegui atualizar a fatura.')),
       );
     }
   }
@@ -222,7 +222,7 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nao consegui atualizar a fatura.')),
+        const SnackBar(content: Text('Não consegui atualizar a fatura.')),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -233,7 +233,7 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: OriaTheme.background,
-      appBar: AppBar(title: const Text('Fatura do cartao')),
+      appBar: AppBar(title: const Text('Fatura do cartão')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
@@ -287,7 +287,7 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(Icons.arrow_back_rounded),
-              label: const Text('Voltar para cartoes'),
+              label: const Text('Voltar para cartões'),
             ),
           ],
         ),
@@ -470,7 +470,7 @@ class _InvoiceSummary extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '$paidCount de $totalCount lancamento(s) pago(s)',
+                  '$paidCount de $totalCount lançamento(s) pago(s)',
                   style: const TextStyle(
                     color: OriaTheme.muted,
                     fontWeight: FontWeight.w700,
@@ -567,7 +567,7 @@ class _InvoiceItemsCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Lancamentos da fatura',
+            'Lançamentos da fatura',
             style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
@@ -679,12 +679,12 @@ class _EmptyInvoice extends StatelessWidget {
           Icon(Icons.receipt_long_rounded, color: OriaTheme.blue, size: 34),
           SizedBox(height: 10),
           Text(
-            'Nenhum lancamento neste cartao',
+            'Nenhum lançamento neste cartão',
             style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
           ),
           SizedBox(height: 6),
           Text(
-            'Quando voce lancar uma compra nesse cartao, ela aparece aqui como parte da fatura.',
+            'Quando você lançar uma compra nesse cartão, ela aparece aqui como parte da fatura.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: OriaTheme.muted,

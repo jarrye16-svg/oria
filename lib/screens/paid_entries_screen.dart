@@ -85,7 +85,7 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pago no mes'),
+        title: const Text('Pago no mês'),
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -134,7 +134,7 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                'Pago no mes',
+                                'Pago no mês',
                                 style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w900,
@@ -164,7 +164,7 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Soma de contas, cartoes e porquinhos marcados como pagos',
+                      'Soma de contas, cartões e porquinhos marcados como pagos',
                       style: TextStyle(
                         color: OriaTheme.muted,
                         fontWeight: FontWeight.w600,
@@ -183,7 +183,7 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
                     border: Border.all(color: OriaTheme.cardBorder),
                   ),
                   child: const Text(
-                    'Nenhum item pago neste mes ainda.',
+                    'Nenhum item pago neste mês ainda.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: OriaTheme.muted,

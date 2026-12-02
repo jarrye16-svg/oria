@@ -18,7 +18,7 @@ class AuthService {
 
     if (response.session == null || response.user == null) {
       throw const AuthException(
-        'Login nao retornou sessao. Verifique confirmacao de e-mail e credenciais.',
+        'Login não retornou sessão. Verifique confirmação de e-mail e credenciais.',
       );
     }
 
@@ -37,7 +37,7 @@ class AuthService {
     );
 
     if (response.user == null) {
-      throw const AuthException('Cadastro nao retornou usuario.');
+      throw const AuthException('Cadastro não retornou usuário.');
     }
 
     return response;

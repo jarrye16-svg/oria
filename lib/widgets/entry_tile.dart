@@ -59,7 +59,7 @@ class _EntryTileState extends State<EntryTile> {
       if (!mounted) return;
       setState(() => _paid = previous);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nao consegui atualizar agora.')),
+        const SnackBar(content: Text('Não consegui atualizar agora.')),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -76,13 +76,13 @@ class _EntryTileState extends State<EntryTile> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lancamento copiado para o proximo mes.')),
+        const SnackBar(content: Text('Lançamento copiado para o próximo mês.')),
       );
     } catch (_) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nao consegui copiar para o proximo mes.')),
+        const SnackBar(content: Text('Não consegui copiar para o próximo mês.')),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -93,9 +93,9 @@ class _EntryTileState extends State<EntryTile> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Apagar lancamento?'),
+        title: const Text('Excluir lançamento?'),
         content: Text(
-          'O lancamento "${widget.entry.title}" sera apagado. Essa acao nao pode ser desfeita.',
+          'O lançamento "${widget.entry.title}" será excluído. Essa ação não pode ser desfeita.',
         ),
         actions: [
           TextButton(
@@ -122,13 +122,13 @@ class _EntryTileState extends State<EntryTile> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lancamento apagado.')),
+        const SnackBar(content: Text('Lançamento excluído.')),
       );
     } catch (_) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nao consegui apagar este lancamento.')),
+        const SnackBar(content: Text('Não consegui excluir este lançamento.')),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -270,7 +270,7 @@ class _EntryTileState extends State<EntryTile> {
                     value: 'duplicate',
                     child: _ActionMenuItem(
                       icon: Icons.copy_rounded,
-                      label: 'Copiar para proximo mes',
+                      label: 'Copiar para o próximo mês',
                     ),
                   ),
                   const PopupMenuDivider(),

@@ -48,7 +48,9 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
     final isWide = width >= 980;
-    final cardExtent = isWide ? 180.0 : 184.0;
+    final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final cardExtent = (isWide ? 180.0 : 184.0) +
+        (textScale - 1).clamp(0.0, double.infinity) * 90;
 
     final monthEntries = entries
         .where((entry) => entry.countsInPlanned)
@@ -126,9 +128,6 @@ class DashboardScreen extends StatelessWidget {
           children: [
             _HeroHeader(
               houseName: house.name,
-              monthLabel: monthYearLabel(month),
-              saldoAtual: saldoAtual,
-              previsaoMes: previsaoMes,
               onRefresh: onRefresh,
               onSwitchHouse: onSwitchHouse,
             ),
@@ -146,7 +145,7 @@ class DashboardScreen extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: isWide ? 4 : 2,
+                crossAxisCount: isWide ? 4 : (width < 340 ? 1 : 2),
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
                 mainAxisExtent: cardExtent,
@@ -310,17 +309,11 @@ class _PaymentProgress extends StatelessWidget {
 
 class _HeroHeader extends StatelessWidget {
   final String houseName;
-  final String monthLabel;
-  final double saldoAtual;
-  final double previsaoMes;
   final Future<void> Function() onRefresh;
   final VoidCallback? onSwitchHouse;
 
   const _HeroHeader({
     required this.houseName,
-    required this.monthLabel,
-    required this.saldoAtual,
-    required this.previsaoMes,
     required this.onRefresh,
     required this.onSwitchHouse,
   });
@@ -410,6 +403,7 @@ class _HeroHeader extends StatelessWidget {
                   backgroundColor: Colors.white.withValues(alpha: 0.16),
                   foregroundColor: Colors.white,
                 ),
+                tooltip: 'Atualizar painel',
                 onPressed: onRefresh,
                 icon: const Icon(Icons.refresh_rounded),
               ),

@@ -48,7 +48,7 @@ class AppLogo extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           const Text(
-            'Sua casa, seu mes, seu controle.',
+            'Sua casa, seu mês, seu controle.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: OriaTheme.muted,

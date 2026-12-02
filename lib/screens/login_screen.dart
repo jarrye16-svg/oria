@@ -295,7 +295,7 @@ class _LoginScreenState extends State<LoginScreen>
       }
 
       if (message.contains('signup disabled')) {
-        return 'Cadastro esta desativado no Supabase.';
+        return 'Cadastro está desativado no Supabase.';
       }
 
       if (message.contains('already registered') ||

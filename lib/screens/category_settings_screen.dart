@@ -77,7 +77,7 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nao consegui salvar a categoria. Confira se voce e admin da casa.')),
+        const SnackBar(content: Text('Não consegui salvar a categoria. Confira se você é administrador da casa.')),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -89,7 +89,7 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Remover categoria?'),
-        content: Text('A categoria "${group.name}" sera removida. Lancamentos antigos ficam sem categoria.'),
+        content: Text('A categoria "${group.name}" será removida. Lançamentos antigos ficam sem categoria.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
           FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Remover')),
@@ -107,7 +107,7 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nao consegui remover. Confira se voce e admin da casa.')),
+        const SnackBar(content: Text('Não consegui remover. Confira se você é administrador da casa.')),
       );
     } finally {
       if (mounted) setState(() => _saving = false);

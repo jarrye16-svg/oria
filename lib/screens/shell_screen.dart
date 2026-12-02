@@ -74,7 +74,7 @@ class _ShellScreenState extends State<ShellScreen> {
 
       setState(() {
         _loading = false;
-        _error = 'Nao consegui carregar os dados agora.';
+        _error = 'Não consegui carregar os dados agora.';
       });
     }
   }
@@ -251,11 +251,11 @@ class _ShellScreenState extends State<ShellScreen> {
           ),
           NavigationDestination(
             icon: Icon(Icons.calendar_month_rounded),
-            label: 'Mes',
+            label: 'Mês',
           ),
           NavigationDestination(
             icon: Icon(Icons.credit_card_rounded),
-            label: 'Cartoes',
+            label: 'Cartões',
           ),
           NavigationDestination(
             icon: Icon(Icons.savings_rounded),

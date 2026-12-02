@@ -195,7 +195,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Total do mes nesta area',
+                      'Total do mês nesta área',
                       style: TextStyle(
                         color: OriaTheme.muted,
                         fontWeight: FontWeight.w600,
@@ -225,7 +225,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'Nenhum lancamento em ${_simpleModeLabel(widget.mode).toLowerCase()} neste mes.',
+                        'Nenhum lançamento em ${_simpleModeLabel(widget.mode).toLowerCase()} neste mês.',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: OriaTheme.muted,
