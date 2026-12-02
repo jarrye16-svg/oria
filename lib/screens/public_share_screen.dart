@@ -6,11 +6,18 @@ import '../app/theme.dart';
 class PublicShareScreen extends StatelessWidget {
   const PublicShareScreen({super.key});
 
-  static const String publicLink = 'https://jarrye16-svg.github.io/oria/';
+  static String get publicLink {
+    final base = Uri.base;
+    if (base.scheme != 'http' && base.scheme != 'https') {
+      return 'https://jarrye16-svg.github.io/oria/';
+    }
+    final path = base.path.endsWith('/') ? base.path : '${base.path}/';
+    return base.origin + path;
+  }
 
   Future<void> _copy(BuildContext context) async {
     try {
-      await Clipboard.setData(const ClipboardData(text: publicLink));
+      await Clipboard.setData(ClipboardData(text: publicLink));
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Link copiado.')),
@@ -98,9 +105,9 @@ class PublicShareScreen extends StatelessWidget {
                       color: OriaTheme.surfaceAlt,
                       borderRadius: BorderRadius.circular(18),
                     ),
-                    child: const SelectableText(
+                    child: SelectableText(
                       publicLink,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: OriaTheme.blueDark,
                         fontWeight: FontWeight.w800,
                       ),
