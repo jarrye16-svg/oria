@@ -48,7 +48,7 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.of(context).size.width;
     final isWide = width >= 980;
-    final cardExtent = isWide ? 178.0 : 206.0;
+    final cardExtent = isWide ? 180.0 : 184.0;
 
     final monthEntries = entries
         .where((entry) => entry.countsInPlanned)
@@ -62,21 +62,6 @@ class DashboardScreen extends StatelessWidget {
         .where((entry) => entry.isIncome && entry.isPaid)
         .fold<double>(0, (sum, entry) => sum + entry.amount);
 
-    final contasFixas = monthEntries
-        .where((entry) {
-          final mode = _entryMode(entry);
-          return entry.isExpense &&
-              (mode == EntryMode.fixedExpense || mode == EntryMode.financing);
-        })
-        .fold<double>(0, (sum, entry) => sum + entry.amount);
-
-    final cartoes = monthEntries
-        .where(
-          (entry) =>
-              entry.isExpense && _entryMode(entry) == EntryMode.cardInvoice,
-        )
-        .fold<double>(0, (sum, entry) => sum + entry.amount);
-
     final despesasPrevistas = monthEntries
         .where((entry) => entry.isExpense)
         .fold<double>(0, (sum, entry) => sum + entry.amount);
@@ -88,6 +73,9 @@ class DashboardScreen extends StatelessWidget {
         .fold<double>(0, (sum, entry) => sum + entry.amount);
 
     final saldoAtual = entradasConfirmadas - pagoConfirmado;
+    final faltaPagar = monthEntries
+        .where((entry) => entry.isExpense && !entry.isPaid)
+        .fold<double>(0, (sum, entry) => sum + entry.amount);
 
     final sortedEntries = [...entries]
       ..sort((a, b) {
@@ -100,50 +88,33 @@ class DashboardScreen extends StatelessWidget {
 
     final cards = [
       SummaryCard(
-        title: 'Saldo realizado do mês',
-        value: money(saldoAtual),
-        subtitle: 'Recebido menos despesas pagas',
-        icon: Icons.account_balance_wallet_rounded,
-        success: saldoAtual >= 0,
-        danger: saldoAtual < 0,
-      ),
-      SummaryCard(
-        title: 'Previsao',
-        value: money(previsaoMes),
-        subtitle: 'Se tudo do mes acontecer',
-        icon: Icons.query_stats_rounded,
-        success: previsaoMes >= 0,
-        danger: previsaoMes < 0,
-      ),
-      SummaryCard(
         title: 'Entradas',
         value: money(entradas),
-        subtitle: 'Recebimentos do mes',
+        subtitle: 'Receitas previstas',
         icon: Icons.trending_up_rounded,
         success: entradas > 0,
         onTap: () => onOpenMode(EntryMode.income),
       ),
       SummaryCard(
-        title: 'Contas',
-        value: money(contasFixas),
-        subtitle: 'Despesas cadastradas',
-        icon: Icons.receipt_long_rounded,
-        onTap: () => onOpenMode(EntryMode.fixedExpense),
+        title: 'Saídas',
+        value: money(despesasPrevistas),
+        subtitle: 'Todas as despesas',
+        icon: Icons.trending_down_rounded,
       ),
       SummaryCard(
-        title: 'Cartoes',
-        value: money(cartoes),
-        subtitle: 'Faturas e compras do mes',
-        icon: Icons.credit_card_rounded,
-        onTap: () => onOpenMode(EntryMode.cardInvoice),
-      ),
-      SummaryCard(
-        title: 'Pago no mes',
+        title: 'Pago no mês',
         value: money(pagoConfirmado),
-        subtitle: 'Total pago no periodo',
+        subtitle: 'Despesas pagas',
         icon: Icons.verified_rounded,
-        success: pagoConfirmado > 0,
         onTap: () => onOpenMode('__paid__'),
+      ),
+      SummaryCard(
+        title: 'Saldo previsto',
+        value: money(previsaoMes),
+        subtitle: 'Entradas − saídas',
+        icon: Icons.account_balance_wallet_rounded,
+        success: previsaoMes >= 0,
+        danger: previsaoMes < 0,
       ),
     ];
 
@@ -175,17 +146,20 @@ class DashboardScreen extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: isWide ? 6 : 2,
+                crossAxisCount: isWide ? 4 : 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
                 mainAxisExtent: cardExtent,
               ),
               itemBuilder: (_, index) => cards[index],
             ),
+            const SizedBox(height: 12),
+            _PaymentProgress(total: despesasPrevistas, paid: pagoConfirmado,
+              remaining: faltaPagar, realizedBalance: saldoAtual),
             const SizedBox(height: 24),
             const _SectionTitle(
-              title: 'Areas do mes',
-              subtitle: 'Veja os lancamentos por Entradas, Contas, Cartoes e Porquinho.',
+              title: 'Áreas do mês',
+              subtitle: 'Veja os lançamentos por Entradas, Contas, Cartões e Porquinho.',
             ),
             const SizedBox(height: 12),
             ..._homeModes.map((mode) {
@@ -274,6 +248,63 @@ class DashboardScreen extends StatelessWidget {
     if (name.contains('terce') || name.contains('outro'))
       return EntryMode.thirdParty;
     return EntryMode.fixedExpense;
+  }
+}
+
+class _PaymentProgress extends StatelessWidget {
+  final double total;
+  final double paid;
+  final double remaining;
+  final double realizedBalance;
+
+  const _PaymentProgress({
+    required this.total,
+    required this.paid,
+    required this.remaining,
+    required this.realizedBalance,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = total > 0 ? (paid / total).clamp(0.0, 1.0).toDouble() : 0.0;
+    final percent = (progress * 100).toStringAsFixed(1).replaceAll('.', ',');
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: OriaTheme.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Progresso dos pagamentos',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8),
+          Text(total > 0 ? '$percent% pago' : 'Nenhuma despesa prevista',
+              style: const TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              color: OriaTheme.blue,
+              backgroundColor: OriaTheme.surfaceAlt,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text('Falta pagar', style: TextStyle(color: OriaTheme.muted)),
+          Text(money(remaining),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+          const Divider(height: 24),
+          const Text('Saldo realizado', style: TextStyle(color: OriaTheme.muted)),
+          Text(money(realizedBalance),
+              style: TextStyle(fontWeight: FontWeight.w800,
+                color: realizedBalance < 0 ? OriaTheme.danger : OriaTheme.success)),
+        ],
+      ),
+    );
   }
 }
 
@@ -386,7 +417,7 @@ class _HeroHeader extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const Text(
-            'Sua casa, seu mes, seu controle.',
+            'Sua casa, seu mês, seu controle.',
             style: TextStyle(
               color: Colors.white70,
               fontWeight: FontWeight.w700,
