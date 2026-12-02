@@ -18,7 +18,7 @@ class EntryStatus {
       case partial:
         return 'Parcial';
       case ignored:
-        return 'Ignorado no mes';
+        return 'Ignorado no mês';
       case canceled:
         return 'Cancelado';
       default:
@@ -65,7 +65,7 @@ class EntryMode {
       case income:
         return 'Entrada';
       case cardInvoice:
-        return 'Cartao de credito';
+        return 'Cartão de crédito';
       case financing:
         return 'Moto/Carro';
       case goalContribution:
