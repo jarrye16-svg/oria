@@ -195,10 +195,10 @@ class DashboardScreen extends StatelessWidget {
             }),
             const SizedBox(height: 12),
             _SectionTitle(
-              title: 'Ultimos lancamentos',
+              title: 'Últimos lançamentos',
               subtitle: latestEntries.isEmpty
-                  ? 'Ainda nao ha lancamentos nesse mes.'
-                  : 'Acompanhe os ultimos itens cadastrados.',
+                  ? 'Ainda não há lançamentos nesse mês.'
+                  : 'Acompanhe os últimos itens cadastrados.',
             ),
             const SizedBox(height: 12),
             if (latestEntries.isEmpty)
@@ -694,7 +694,7 @@ class _EmptyDashboard extends StatelessWidget {
         border: Border.all(color: OriaTheme.cardBorder),
       ),
       child: const Text(
-        'Esse mes ainda esta vazio. Use o botao + para lancar entradas, contas, cartoes e porquinhos.',
+        'Esse mês ainda está vazio. Use o botão + para lançar entradas, contas, cartões e porquinhos.',
         style: TextStyle(
           color: OriaTheme.muted,
           height: 1.4,
