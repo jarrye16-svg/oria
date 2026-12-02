@@ -1,4 +1,5 @@
 import '../core/formatters.dart';
+import '../core/status.dart';
 import '../models/entry.dart';
 import '../models/entry_group.dart';
 import 'supabase_service.dart';
@@ -284,6 +285,11 @@ class EntryService {
 
     for (final entry in sourceEntries) {
       if (!entry.isRecurring || !entry.countsInPlanned) continue;
+      // A fatura soma apenas os lançamentos do próprio mês.
+      if (entry.isExpense &&
+          (entry.cardId != null || entry.mode == EntryMode.cardInvoice)) {
+        continue;
+      }
       if (!existing.add(_recurrenceKey(entry))) continue;
 
       payloads.add({
