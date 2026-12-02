@@ -51,6 +51,9 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
 
+      - name: Support both Pages addresses
+        run: sed -i 's|<base href="/${{ github.event.repository.name }}/">|<base href="./">|' build/web/index.html
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
