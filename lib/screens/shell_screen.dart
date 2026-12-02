@@ -37,6 +37,7 @@ class _ShellScreenState extends State<ShellScreen> {
   List<Entry> _entries = [];
   double _goalContributions = 0;
   String? _error;
+  int _loadRequest = 0;
 
   @override
   void initState() {
@@ -45,6 +46,8 @@ class _ShellScreenState extends State<ShellScreen> {
   }
 
   Future<void> _load() async {
+    final request = ++_loadRequest;
+    final month = _month;
     setState(() {
       _loading = true;
       _error = null;
@@ -54,14 +57,14 @@ class _ShellScreenState extends State<ShellScreen> {
       final groups = await _entryService.getGroups(widget.house.id);
       final entries = await _entryService.getEntries(
         houseId: widget.house.id,
-        month: _month,
+        month: month,
       );
       final goalContributions = await _goalService.getMonthContributions(
         houseId: widget.house.id,
-        month: _month,
+        month: month,
       );
 
-      if (!mounted) return;
+      if (!mounted || request != _loadRequest) return;
 
       setState(() {
         _groups = groups;
@@ -70,11 +73,11 @@ class _ShellScreenState extends State<ShellScreen> {
         _loading = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _loadRequest) return;
 
       setState(() {
         _loading = false;
-        _error = 'Nao consegui carregar os dados agora.';
+        _error = 'Não consegui carregar os dados agora.';
       });
     }
   }
@@ -82,6 +85,8 @@ class _ShellScreenState extends State<ShellScreen> {
   void _changeMonth(int delta) {
     setState(() {
       _month = DateTime(_month.year, _month.month + delta, 1);
+      _entries = [];
+      _goalContributions = 0;
     });
     _load();
   }
@@ -251,11 +256,11 @@ class _ShellScreenState extends State<ShellScreen> {
           ),
           NavigationDestination(
             icon: Icon(Icons.calendar_month_rounded),
-            label: 'Mes',
+            label: 'Mês',
           ),
           NavigationDestination(
             icon: Icon(Icons.credit_card_rounded),
-            label: 'Cartoes',
+            label: 'Cartões',
           ),
           NavigationDestination(
             icon: Icon(Icons.savings_rounded),

@@ -63,7 +63,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       setState(() {
         _allEntries = widget.entries;
         _loadingHistory = false;
-        _historyError = 'Nao consegui carregar o historico completo. Mostrando apenas o mes atual.';
+        _historyError = 'Não consegui carregar o histórico completo. Mostrando apenas o mês atual.';
       });
     }
   }
@@ -283,7 +283,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 rows: _byCategory(monthEntries),
               ),
               const SizedBox(height: 16),
-              _Breakdown(title: 'Por cartao', rows: _byCard(monthEntries)),
+              _Breakdown(title: 'Por cartão', rows: _byCard(monthEntries)),
             ],
           ),
         ),
@@ -360,8 +360,8 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             positive
-                ? 'Mes previsto no positivo.'
-                : 'Atencao: mes previsto no negativo.',
+                ? 'Mês previsto no positivo.'
+                : 'Atenção: mês previsto no negativo.',
             style: const TextStyle(
               color: Colors.white70,
               fontWeight: FontWeight.w700,
@@ -379,7 +379,7 @@ class _Header extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Previsao do mes',
+                  'Previsão do mês',
                   style: TextStyle(
                     color: Colors.white70,
                     fontWeight: FontWeight.w800,
@@ -429,12 +429,12 @@ class _MonthHistoryChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Historico real',
+            'Histórico real',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 4),
           const Text(
-            'Ultimos meses com entradas e despesas registradas.',
+            'Últimos meses com entradas e despesas registradas.',
             style: TextStyle(
               color: OriaTheme.muted,
               fontWeight: FontWeight.w600,
@@ -647,7 +647,7 @@ class _MonthInvoiceCard extends StatelessWidget {
             label: 'Despesas previstas',
             value: money(plannedExpense),
           ),
-          _InvoiceLine(label: 'Ja pago', value: money(paidExpense)),
+          _InvoiceLine(label: 'Já pago', value: money(paidExpense)),
           _InvoiceLine(label: 'Falta pagar', value: money(pendingExpense)),
           const Divider(height: 1),
           Padding(
@@ -656,7 +656,7 @@ class _MonthInvoiceCard extends StatelessWidget {
               children: [
                 const Expanded(
                   child: Text(
-                    'Resumo do mes',
+                    'Resumo do mês',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -680,7 +680,7 @@ class _MonthInvoiceCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
             ),
             child: Text(
-              'Saldo real considerando apenas o que ja foi pago: ${money(realBalance)}',
+              'Saldo real considerando apenas o que já foi pago: ${money(realBalance)}',
               style: const TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w700,
@@ -831,7 +831,7 @@ class _Breakdown extends StatelessWidget {
           const SizedBox(height: 12),
           if (rows.isEmpty)
             const Text(
-              'Nada para mostrar neste mes.',
+              'Nada para mostrar neste mês.',
               style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w600,

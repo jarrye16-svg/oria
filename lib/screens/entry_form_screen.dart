@@ -108,7 +108,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final user = _auth.currentUser;
     final email = user?.email?.trim();
     if (email != null && email.isNotEmpty) return email;
-    return 'usuario logado';
+    return 'usuário logado';
   }
 
   @override
@@ -196,7 +196,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       if (_status != EntryStatus.paid)
         return 'Confirme o recebimento para incluir o valor no saldo realizado e no porquinho.';
       return _incomeToGoal
-          ? 'O valor entra como recebido e tambem alimenta o porquinho escolhido.'
+          ? 'O valor entra como recebido e também alimenta o porquinho escolhido.'
           : 'Entradas entram como dinheiro recebido.';
     }
 
@@ -297,7 +297,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Nao consegui criar a tag. Talvez ela ja exista.'),
+          content: Text('Não consegui criar a tag. Talvez ela já exista.'),
         ),
       );
     } finally {
@@ -406,8 +406,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Excluir lancamento?'),
-        content: Text('Isso vai remover "${entry.title}" deste mes.'),
+        title: const Text('Excluir lançamento?'),
+        content: Text('Isso vai remover "${entry.title}" deste mês.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -492,7 +492,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
               padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
               children: [
                 Text(
-                  _modeLocked ? _lockedTitle() : 'O que voce vai lancar?',
+                  _modeLocked ? _lockedTitle() : 'O que você vai lançar?',
                   style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.w900,
@@ -501,7 +501,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 const SizedBox(height: 6),
                 Text(
                   _modeLocked
-                      ? 'Esse lancamento ja esta na area certa. Preencha so o necessario.'
+                      ? 'Esse lançamento já está na área certa. Preencha só o necessário.'
                       : 'Escolha o tipo, informe valor e detalhes.',
                   style: const TextStyle(
                     color: OriaTheme.muted,
@@ -554,7 +554,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                     prefixIcon: const Icon(Icons.payments_rounded),
                   ),
                   validator: (value) => parseMoney(value ?? '') <= 0
-                      ? 'Informe um valor valido.'
+                      ? 'Informe um valor válido.'
                       : null,
                 ),
                 const SizedBox(height: 12),
@@ -650,8 +650,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                           ? 'Enviar para qual porquinho?'
                           : 'Porquinho',
                       helperText: _incomeToGoal
-                          ? 'O valor tambem sera somado ao porquinho'
-                          : 'Esse lancamento ja entra como porquinho',
+                          ? 'O valor também será somado ao porquinho'
+                          : 'Esse lançamento já entra como porquinho',
                       prefixIcon: const Icon(Icons.savings_rounded),
                     ),
                     items: _goals
@@ -706,7 +706,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Repetir todo mes'),
+                  title: const Text('Repetir todo mês'),
                   subtitle: const Text(
                     'Para contas e gastos que continuam sem prazo final.',
                   ),
@@ -805,7 +805,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       case EntryMode.income:
         return widget.entry == null ? 'Nova entrada' : 'Editar entrada';
       case EntryMode.cardInvoice:
-        return widget.entry == null ? 'Nova compra no cartão' : 'Editar cartao';
+        return widget.entry == null ? 'Nova compra no cartão' : 'Editar cartão';
       case EntryMode.goalContribution:
         return widget.entry == null ? 'Novo aporte' : 'Editar porquinho';
       default:
@@ -820,7 +820,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       case EntryMode.cardInvoice:
         return 'Ex.: Mercado, combustivel, farmacia';
       case EntryMode.goalContribution:
-        return 'Ex.: Aporte do mes';
+        return 'Ex.: Aporte do mês';
       default:
         return 'Ex.: Luz, internet, aluguel';
     }

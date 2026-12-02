@@ -62,7 +62,7 @@ class _CardsScreenState extends State<CardsScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Nao consegui abrir seus cartoes agora.';
+        _error = 'Não consegui abrir seus cartões agora.';
       });
     }
   }
@@ -140,8 +140,8 @@ class _CardsScreenState extends State<CardsScreen> {
         title: const Text('Apagar cartão?'),
         content: Text(
           totalEntries == 0
-              ? 'O cartão "${cardDisplayName(card)}" sera removido.'
-              : 'O cartão "${cardDisplayName(card)}" sera removido. Os lancamentos existentes continuam salvos, mas ficam sem cartão vinculado.',
+              ? 'O cartão "${cardDisplayName(card)}" será removido.'
+              : 'O cartão "${cardDisplayName(card)}" será removido. Os lançamentos existentes continuam salvos, mas ficam sem cartão vinculado.',
         ),
         actions: [
           TextButton(
@@ -188,7 +188,7 @@ class _CardsScreenState extends State<CardsScreen> {
             ],
             if (_error != null)
               _ErrorCard(
-                title: 'Cartoes indisponiveis',
+                title: 'Cartões indisponíveis',
                 message: _error!,
                 onRetry: _reload,
               )
@@ -437,7 +437,7 @@ class _CreditCardBlock extends StatelessWidget {
             const Divider(height: 1),
             const SizedBox(height: 8),
             const Text(
-              'Ultimos lancamentos',
+              'Últimos lançamentos',
               style: TextStyle(
                 color: OriaTheme.muted,
                 fontSize: 11,

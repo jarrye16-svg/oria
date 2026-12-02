@@ -1,0 +1,84 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:oria/core/formatters.dart';
+import 'package:oria/models/entry.dart';
+import 'package:oria/models/house.dart';
+import 'package:oria/screens/dashboard_screen.dart';
+import 'package:oria/widgets/summary_card.dart';
+
+void main() {
+  final month = DateTime(2026, 1);
+  setUpAll(() => initializeDateFormatting('pt_BR'));
+
+  Entry entry(String id, double amount, String type, String status,
+      {String? card}) {
+    return Entry.fromMap({
+      'id': id,
+      'house_id': 'house',
+      'title': id,
+      'amount': amount,
+      'type': type,
+      'status': status,
+      'competence_month': '2026-01-01',
+      'card_id': card,
+      'mode': card == null ? null : 'card_invoice',
+    });
+  }
+
+  testWidgets('Resumo conta cada despesa uma vez e separa previsto de pago',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 720);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: DashboardScreen(
+          house: const House(id: 'house', name: 'Casa', role: 'admin'),
+          month: month,
+          groups: const [],
+          entries: [
+            entry('Salário', 2000, 'income', 'paid'),
+            entry('Entrada prevista', 500, 'income', 'pending'),
+            entry('Conta', 300, 'expense', 'paid'),
+            entry('Cartão pago', 200, 'expense', 'paid', card: 'cartao'),
+            entry('Cartão em aberto', 100, 'expense', 'pending',
+                card: 'cartao'),
+            entry('Conta ignorada', 900, 'expense', 'ignored'),
+            entry('Conta cancelada', 700, 'expense', 'canceled'),
+          ],
+          loading: false,
+          error: null,
+          goalContributions: 0,
+          onPreviousMonth: () {},
+          onNextMonth: () {},
+          onRefresh: () async {},
+          onAdd: () {},
+          onOpenMode: (_) {},
+          onAddForMode: (_) {},
+        ),
+      ),
+    ));
+
+    final cards = {
+      for (final card
+          in tester.widgetList<SummaryCard>(find.byType(SummaryCard)))
+        card.title: card.value,
+    };
+    expect(cards, {
+      'Entradas': money(2500),
+      'Saídas': money(600),
+      'Pago no mês': money(500),
+      'Saldo previsto': money(1900),
+    });
+    await tester.scrollUntilVisible(find.text('Falta pagar'), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('83,3% pago'), findsOneWidget);
+    expect(find.text(money(100)), findsOneWidget);
+    expect(find.text(money(1500)), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

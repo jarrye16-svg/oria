@@ -139,7 +139,7 @@ class _InviteJoinScreenState extends State<InviteJoinScreen> {
                       )
                     else if (preview != null) ...[
                       Text(
-                        'Voce foi convidado para ingressar no grupo:',
+                        'Você foi convidado para ingressar no grupo:',
                         style: const TextStyle(
                           color: OriaTheme.muted,
                           fontWeight: FontWeight.w700,
@@ -162,7 +162,7 @@ class _InviteJoinScreenState extends State<InviteJoinScreen> {
                         value: preview.email,
                       ),
                       _InfoLine(
-                        label: 'Voce entrou como',
+                        label: 'Você entrou como',
                         value: _currentEmail,
                       ),
                       if (!emailMatches) ...[

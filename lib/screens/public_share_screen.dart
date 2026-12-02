@@ -18,7 +18,7 @@ class PublicShareScreen extends StatelessWidget {
     } catch (_) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nao consegui copiar automaticamente. Selecione o link e copie manualmente.')),
+        const SnackBar(content: Text('Não consegui copiar automaticamente. Selecione o link e copie manualmente.')),
       );
     }
   }
@@ -60,7 +60,7 @@ class PublicShareScreen extends StatelessWidget {
                   ),
                   SizedBox(height: 10),
                   Text(
-                    'Esse link e para a pessoa criar a propria conta e usar o app dela. Nao da acesso a sua familia.',
+                    'Esse link é para a pessoa criar a própria conta e usar o app dela. O acesso à sua família exige um convite.',
                     style: TextStyle(
                       color: Colors.white70,
                       fontWeight: FontWeight.w700,
@@ -82,7 +82,7 @@ class PublicShareScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Link publico do app',
+                    'Link público do app',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 8),
@@ -133,14 +133,14 @@ class PublicShareScreen extends StatelessWidget {
                   SizedBox(height: 12),
                   _InfoRow(
                     icon: Icons.public_rounded,
-                    title: 'Link publico',
-                    text: 'Para a pessoa usar o Oria sozinha, com a propria casa.',
+                    title: 'Link público',
+                    text: 'Para a pessoa usar o Oria sozinha, com a própria casa.',
                   ),
                   SizedBox(height: 12),
                   _InfoRow(
                     icon: Icons.group_add_rounded,
                     title: 'Convite de membro',
-                    text: 'Para a pessoa entrar na sua familia e ver os mesmos dados que voce.',
+                    text: 'Para a pessoa entrar na sua família e ver os mesmos dados que você.',
                   ),
                 ],
               ),

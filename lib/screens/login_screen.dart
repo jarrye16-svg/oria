@@ -285,22 +285,22 @@ class _LoginScreenState extends State<LoginScreen>
 
       if (message.contains('invalid login credentials')) {
         if (widget.inviteMode) {
-          return 'Senha incorreta para este e-mail. Se a pessoa ja tinha cadastro, use a senha antiga ou toque em Esqueci minha senha.';
+          return 'Senha incorreta para este e-mail. Se a pessoa já tinha cadastro, use a senha antiga ou toque em Esqueci minha senha.';
         }
         return 'E-mail ou senha invalidos.';
       }
 
       if (message.contains('email not confirmed')) {
-        return 'E-mail ainda nao confirmado no Supabase.';
+        return 'E-mail ainda não confirmado no Supabase.';
       }
 
       if (message.contains('signup disabled')) {
-        return 'Cadastro esta desativado no Supabase.';
+        return 'Cadastro está desativado no Supabase.';
       }
 
       if (message.contains('already registered') ||
           message.contains('user already registered')) {
-        return 'Esse e-mail ja tem cadastro no Oria. Entramos no modo Entrar: use a senha antiga ou toque em Esqueci minha senha.';
+        return 'Esse e-mail já tem cadastro no Oria. Entramos no modo Entrar: use a senha antiga ou toque em Esqueci minha senha.';
       }
 
       if (message.contains('password')) {
@@ -320,12 +320,12 @@ class _LoginScreenState extends State<LoginScreen>
 
     if (raw.contains('already registered') ||
         raw.contains('user already registered')) {
-      return 'Esse e-mail ja tem cadastro no Oria. Entramos no modo Entrar: use a senha antiga ou toque em Esqueci minha senha.';
+      return 'Esse e-mail já tem cadastro no Oria. Entramos no modo Entrar: use a senha antiga ou toque em Esqueci minha senha.';
     }
 
     if (raw.contains('invalid login credentials')) {
       if (widget.inviteMode) {
-        return 'Senha incorreta para este e-mail. Se a pessoa ja tinha cadastro, use a senha antiga ou toque em Esqueci minha senha.';
+        return 'Senha incorreta para este e-mail. Se a pessoa já tinha cadastro, use a senha antiga ou toque em Esqueci minha senha.';
       }
       return 'E-mail ou senha invalidos.';
     }
@@ -333,10 +333,10 @@ class _LoginScreenState extends State<LoginScreen>
     if (raw.contains('failed to fetch') ||
         raw.contains('xmlhttprequest') ||
         raw.contains('network')) {
-      return 'Falha de conexao com o Supabase.';
+      return 'Falha de conexão com o Supabase.';
     }
 
-    return 'Nao consegui concluir agora. Confira os dados e tente novamente.';
+    return 'Não consegui concluir agora. Confira os dados e tente novamente.';
   }
 
   void updateState(VoidCallback fn) {
@@ -368,7 +368,7 @@ class _LoginScreenState extends State<LoginScreen>
                           _LoginCard(state: this),
                           const SizedBox(height: 16),
                           const Text(
-                            'Sua casa, seu mes, seu controle.',
+                            'Sua casa, seu mês, seu controle.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: OriaTheme.muted,
@@ -432,7 +432,7 @@ class _LoginCard extends StatelessWidget {
               state._recoveryCodeSent
                   ? 'Digite abaixo o código recebido para continuar com a troca da senha.'
                   : (state.widget.inviteMode
-                        ? 'Voce recebeu um convite. Se ja usou o Oria, entre com sua senha. Se for novo, crie o acesso.'
+                        ? 'Você recebeu um convite. Se já usou o Oria, entre com sua senha. Se for novo, crie o acesso.'
                         : 'Acesse o controle financeiro da casa.'),
               style: const TextStyle(
                 color: OriaTheme.muted,
@@ -453,7 +453,7 @@ class _LoginCard extends StatelessWidget {
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Use o mesmo e-mail do convite. Depois do login, voce confirma a entrada no grupo familiar.',
+                        'Use o mesmo e-mail do convite. Depois do login, você confirma a entrada no grupo familiar.',
                         style: TextStyle(
                           color: OriaTheme.blueDark,
                           fontWeight: FontWeight.w800,
@@ -489,7 +489,7 @@ class _LoginCard extends StatelessWidget {
                 prefixIcon: Icon(Icons.mail_rounded),
               ),
               validator: (value) => (value == null || !validEmail(value))
-                  ? 'Informe um e-mail valido.'
+                  ? 'Informe um e-mail válido.'
                   : null,
             ),
             const SizedBox(height: 12),
@@ -557,7 +557,7 @@ class _LoginCard extends StatelessWidget {
                 !state._creating) ...[
               const SizedBox(height: 10),
               const Text(
-                'Dica: se aparecer que o e-mail ja existe, nao crie outro. Entre com a senha antiga ou redefina a senha.',
+                'Dica: se aparecer que o e-mail já existe, não crie outro. Entre com a senha antiga ou redefina a senha.',
                 style: TextStyle(
                   color: OriaTheme.muted,
                   fontSize: 12,
@@ -592,7 +592,7 @@ class _LoginCard extends StatelessWidget {
                       }),
                 child: Text(
                   state._creating
-                      ? 'Ja tenho acesso'
+                      ? 'Já tenho acesso'
                       : (state.widget.inviteMode
                             ? 'Criar novo acesso'
                             : 'Criar meu acesso'),
@@ -603,7 +603,7 @@ class _LoginCard extends StatelessWidget {
                   onPressed: state._loading ? null : state._resetPassword,
                   child: Text(
                     state.widget.inviteMode
-                        ? 'Nao sei a senha / esqueci minha senha'
+                        ? 'Não sei a senha / esqueci minha senha'
                         : 'Esqueci minha senha',
                   ),
                 ),
