@@ -65,7 +65,7 @@ class _MembersScreenState extends State<MembersScreen> {
 
       setState(() {
         _loading = false;
-        _error = 'Nao consegui carregar membros agora. Tente novamente em instantes.';
+        _error = 'Não consegui carregar membros agora. Tente novamente em instantes.';
       });
     }
   }
@@ -88,14 +88,14 @@ class _MembersScreenState extends State<MembersScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Codigo temporario gerado.')),
+        const SnackBar(content: Text('Código temporário gerado.')),
       );
     } catch (error) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Nao consegui gerar codigo: ${friendlyError(error)}'),
+          content: Text('Não consegui gerar código: ${friendlyError(error)}'),
         ),
       );
     } finally {
@@ -108,7 +108,7 @@ class _MembersScreenState extends State<MembersScreen> {
 
     if (!email.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Informe um e-mail valido.')),
+        const SnackBar(content: Text('Informe um e-mail válido.')),
       );
       return;
     }
@@ -188,7 +188,7 @@ class _MembersScreenState extends State<MembersScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nao consegui cancelar o convite.')),
+        const SnackBar(content: Text('Não consegui cancelar o convite.')),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -212,7 +212,7 @@ class _MembersScreenState extends State<MembersScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Nao consegui alterar a permissao: ${friendlyError(error)}',
+            'Não consegui alterar a permissão: ${friendlyError(error)}',
           ),
         ),
       );
@@ -255,7 +255,7 @@ class _MembersScreenState extends State<MembersScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Nao consegui remover o membro: ${friendlyError(error)}',
+            'Não consegui remover o membro: ${friendlyError(error)}',
           ),
         ),
       );
@@ -362,12 +362,12 @@ class _JoinCodeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Entrada por codigo',
+            'Entrada por código',
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
           const Text(
-            'Gere um link temporario para a pessoa entrar direto nesta familia. O link vale 15 minutos e so pode ser usado uma vez.',
+            'Gere um link temporário para a pessoa entrar direto nesta família. O link vale 15 minutos e só pode ser usado uma vez.',
             style: TextStyle(
               color: OriaTheme.muted,
               fontWeight: FontWeight.w600,
@@ -383,7 +383,7 @@ class _JoinCodeCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(18),
             ),
             child: Text(
-              'Familia: $houseName',
+              'Família: $houseName',
               style: const TextStyle(
                 color: OriaTheme.blueDark,
                 fontWeight: FontWeight.w900,
@@ -394,7 +394,7 @@ class _JoinCodeCard extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: saving ? null : onGenerate,
             icon: const Icon(Icons.password_rounded),
-            label: Text(saving ? 'Gerando...' : 'Gerar link temporario'),
+            label: Text(saving ? 'Gerando...' : 'Gerar link temporário'),
           ),
           if (code != null) ...[
             const SizedBox(height: 14),
@@ -416,7 +416,7 @@ class _JoinCodeCard extends StatelessWidget {
             const SizedBox(height: 8),
             Center(
               child: Text(
-                'Valido por aproximadamente ${_expiresLabel(code!.expiresAt)} • uso unico',
+                'Válido por aproximadamente ${_expiresLabel(code!.expiresAt)} • uso único',
                 style: const TextStyle(
                   color: OriaTheme.muted,
                   fontWeight: FontWeight.w700,
@@ -431,7 +431,7 @@ class _JoinCodeCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             const Text(
-              'A pessoa abre o link, entra/cria acesso e confirma a entrada nesta familia.',
+              'A pessoa abre o link, entra/cria acesso e confirma a entrada nesta família.',
               style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w600,
