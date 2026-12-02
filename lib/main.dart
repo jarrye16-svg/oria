@@ -46,7 +46,7 @@ class MissingConfigApp extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const [
                     Text(
-                      'Configuracao pendente',
+                      'Configuração pendente',
                       style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
                     ),
                     SizedBox(height: 12),
