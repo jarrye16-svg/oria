@@ -48,7 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         icon: const Icon(Icons.event_repeat_rounded, color: OriaTheme.blue),
         title: Text('Preparar ${monthLabel(next)}?'),
         content: const Text(
-          'O Oria vai copiar para o próximo mês os lançamentos recorrentes que ainda não estiverem lá. Eles serão criados como pendentes; nenhum pagamento será alterado.',
+          'O Oria vai copiar os lançamentos recorrentes que ainda faltam no próximo mês. Atualize o valor das faturas na aba Cartões. Compras e parcelas já lançadas para o próximo mês continuam na fatura.',
         ),
         actions: [
           TextButton(

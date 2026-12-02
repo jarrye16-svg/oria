@@ -70,7 +70,9 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
   }
 
   String get _statusLabel {
-    if (_entries.isEmpty) return 'Sem lançamentos';
+    if (!_entries.any((entry) => entry.countsInPlanned)) {
+      return 'Aguardando valor';
+    }
     if (_allPaid) return 'Paga';
     if (_paidCount > 0) return 'Parcial';
     return 'Aberta';
