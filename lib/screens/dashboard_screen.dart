@@ -53,9 +53,8 @@ class DashboardScreen extends StatelessWidget {
     final cardExtent = (isWide ? 192.0 : 196.0) +
         (textScale - 1).clamp(0.0, double.infinity) * 90;
 
-    final monthEntries = entries
-        .where((entry) => entry.countsInPlanned)
-        .toList();
+    final monthEntries =
+        entries.where((entry) => entry.countsInPlanned).toList();
 
     final entradas = monthEntries
         .where((entry) => entry.isIncome)
@@ -105,8 +104,13 @@ class DashboardScreen extends StatelessWidget {
       SummaryCard(
         title: 'Saldo previsto',
         value: money(previsaoMes),
-        subtitle: loading || error != null ? 'Entradas − saídas' : 'Simular uma compra',
-        onTap: loading || error != null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PurchaseSimulation(month: month, plannedBalance: previsaoMes))),
+        subtitle: 'Simular uma compra',
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                PurchaseSimulation(month: month, plannedBalance: previsaoMes),
+          ),
+        ),
         icon: Icons.account_balance_wallet_rounded,
         success: previsaoMes >= 0,
         danger: previsaoMes < 0,
@@ -131,63 +135,77 @@ class DashboardScreen extends StatelessWidget {
               onNext: onNextMonth,
             ),
             const SizedBox(height: 18),
-            if (loading) const LinearProgressIndicator(),
-            if (error != null) _ErrorBox(message: error!),
-            GridView.builder(
-              itemCount: cards.length,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: isWide ? 4 : (width < 340 ? 1 : 2),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                mainAxisExtent: cardExtent,
-              ),
-              itemBuilder: (_, index) => cards[index],
-            ),
-            const SizedBox(height: 12),
-            _PaymentProgress(total: despesasPrevistas, paid: pagoConfirmado,
-              remaining: faltaPagar, realizedBalance: saldoAtual),
-            const SizedBox(height: 24),
-            const _SectionTitle(
-              title: 'Áreas do mês',
-              subtitle: 'Veja os lançamentos por Entradas, Contas, Cartões e Porquinho.',
-            ),
-            const SizedBox(height: 12),
-            ..._homeModes.map((mode) {
-              final modeEntries = monthEntries
-                  .where((entry) => _entryMode(entry) == mode)
-                  .toList();
-
-              if (modeEntries.isEmpty &&
-                  mode == EntryMode.goalContribution &&
-                  goalContributions <= 0) {
-                return const SizedBox.shrink();
-              }
-
-              final total = mode == EntryMode.goalContribution
-                  ? goalContributions
-                  : modeEntries.fold<double>(
-                      0,
-                      (sum, entry) => sum + entry.amount,
-                    );
-              final paid = modeEntries.where((entry) => entry.isPaid).length;
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _ModeShortcutCard(
-                  mode: mode,
-                  total: total,
-                  count: modeEntries.length,
-                  paid: paid,
-                  onTap: () => onOpenMode(mode),
-                  onAdd: () => onAddForMode(mode),
+            if (loading)
+              const LinearProgressIndicator(
+                  semanticsLabel: 'Carregando os dados do mês')
+            else if (error != null) ...[
+              _ErrorBox(message: error!),
+              TextButton.icon(
+                  onPressed: onRefresh,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Tentar novamente')),
+            ] else ...[
+              GridView.builder(
+                itemCount: cards.length,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: isWide ? 4 : (width < 340 ? 1 : 2),
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  mainAxisExtent: cardExtent,
                 ),
-              );
-            }),
-            const SizedBox(height: 12),
-            if (!loading && error == null)
-              _MonthAgenda(entries: entries, key: ValueKey((house.id, month.year, month.month))),
+                itemBuilder: (_, index) => cards[index],
+              ),
+              const SizedBox(height: 12),
+              _PaymentProgress(
+                  total: despesasPrevistas,
+                  paid: pagoConfirmado,
+                  remaining: faltaPagar,
+                  realizedBalance: saldoAtual),
+              const SizedBox(height: 24),
+              const _SectionTitle(
+                title: 'Áreas do mês',
+                subtitle:
+                    'Veja os lançamentos por Entradas, Contas, Cartões e Porquinho.',
+              ),
+              const SizedBox(height: 12),
+              ..._homeModes.map((mode) {
+                final modeEntries = monthEntries
+                    .where((entry) => _entryMode(entry) == mode)
+                    .toList();
+
+                if (modeEntries.isEmpty &&
+                    mode == EntryMode.goalContribution &&
+                    goalContributions <= 0) {
+                  return const SizedBox.shrink();
+                }
+
+                final total = mode == EntryMode.goalContribution
+                    ? goalContributions
+                    : modeEntries.fold<double>(
+                        0,
+                        (sum, entry) => sum + entry.amount,
+                      );
+                final paid = modeEntries.where((entry) => entry.isPaid).length;
+
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _ModeShortcutCard(
+                    mode: mode,
+                    total: total,
+                    count: modeEntries.length,
+                    paid: paid,
+                    onTap: () => onOpenMode(mode),
+                    onAdd: () => onAddForMode(mode),
+                  ),
+                );
+              }),
+              const SizedBox(height: 12),
+              _MonthAgenda(
+                  entries: entries,
+                  key: ValueKey((house.id, month.year, month.month))),
+            ],
           ],
         ),
       ),
@@ -219,8 +237,7 @@ class DashboardScreen extends StatelessWidget {
     if (name.contains('cart')) return EntryMode.cardInvoice;
     if (name.contains('moto') ||
         name.contains('carro') ||
-        name.contains('financi'))
-      return EntryMode.financing;
+        name.contains('financi')) return EntryMode.financing;
     if (name.contains('porquinho') || name.contains('meta'))
       return EntryMode.goalContribution;
     if (name.contains('terce') || name.contains('outro'))
@@ -244,7 +261,8 @@ class _PaymentProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progress = total > 0 ? (paid / total).clamp(0.0, 1.0).toDouble() : 0.0;
+    final progress =
+        total > 0 ? (paid / total).clamp(0.0, 1.0).toDouble() : 0.0;
     final percent = (progress * 100).toStringAsFixed(1).replaceAll('.', ',');
     return Container(
       padding: const EdgeInsets.all(18),
@@ -260,7 +278,8 @@ class _PaymentProgress extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
           Text(total > 0 ? '$percent% pago' : 'Nenhuma despesa prevista',
-              style: const TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w700)),
+              style: const TextStyle(
+                  color: OriaTheme.muted, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
@@ -274,12 +293,17 @@ class _PaymentProgress extends StatelessWidget {
           const SizedBox(height: 14),
           const Text('Falta pagar', style: TextStyle(color: OriaTheme.muted)),
           Text(money(remaining),
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+              style:
+                  const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
           const Divider(height: 24),
-          const Text('Saldo realizado', style: TextStyle(color: OriaTheme.muted)),
+          const Text('Saldo realizado',
+              style: TextStyle(color: OriaTheme.muted)),
           Text(money(realizedBalance),
-              style: TextStyle(fontWeight: FontWeight.w800,
-                color: realizedBalance < 0 ? OriaTheme.danger : OriaTheme.success)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: realizedBalance < 0
+                      ? OriaTheme.danger
+                      : OriaTheme.success)),
         ],
       ),
     );
@@ -521,13 +545,18 @@ class _MonthAgenda extends StatefulWidget {
 class _MonthAgendaState extends State<_MonthAgenda> {
   bool _pendingOnly = true;
   int _limit = 4;
-  void _filter(bool pending) => setState(() { _pendingOnly = pending; _limit = 4; });
+  void _filter(bool pending) => setState(() {
+        _pendingOnly = pending;
+        _limit = 4;
+      });
 
   @override
   Widget build(BuildContext context) {
     if (widget.entries.isEmpty) return const _EmptyDashboard();
-    final entries = widget.entries.where((e) => !_pendingOnly ||
-        (e.isExpense && e.countsInPlanned && !e.isPaid)).toList()
+    final entries = widget.entries
+        .where((e) =>
+            !_pendingOnly || (e.isExpense && e.countsInPlanned && !e.isPaid))
+        .toList()
       ..sort((a, b) {
         final da = a.dueDate;
         final db = b.dueDate;
@@ -539,21 +568,29 @@ class _MonthAgendaState extends State<_MonthAgenda> {
         return titleOrder != 0 ? titleOrder : a.id.compareTo(b.id);
       });
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('Agenda do mês', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+      const Text('Agenda do mês',
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
       const SizedBox(height: 8),
       Wrap(spacing: 8, children: [
-        ChoiceChip(label: const Text('A pagar'), selected: _pendingOnly,
+        ChoiceChip(
+            label: const Text('A pagar'),
+            selected: _pendingOnly,
             onSelected: (_) => _filter(true)),
-        ChoiceChip(label: const Text('Todos'), selected: !_pendingOnly,
+        ChoiceChip(
+            label: const Text('Todos'),
+            selected: !_pendingOnly,
             onSelected: (_) => _filter(false)),
       ]),
       const SizedBox(height: 8),
-      if (entries.isEmpty)
-        const Text('Nenhuma despesa em aberto neste mês.'),
+      if (entries.isEmpty) const Text('Nenhuma despesa em aberto neste mês.'),
       for (final entry in entries.take(_limit))
-        Padding(padding: const EdgeInsets.only(bottom: 10), child: _RecentEntryTile(entry: entry)),
+        Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _RecentEntryTile(entry: entry)),
       if (entries.length > _limit)
-        TextButton(onPressed: () => setState(() => _limit += 8), child: const Text('Mais lançamentos')),
+        TextButton(
+            onPressed: () => setState(() => _limit += 8),
+            child: const Text('Mais lançamentos')),
     ]);
   }
 }
@@ -630,7 +667,9 @@ class _RecentEntryTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  entry.status == EntryStatus.partial ? 'Parcial · valor total' : EntryStatus.label(entry.status),
+                  entry.status == EntryStatus.partial
+                      ? 'Parcial · valor total'
+                      : EntryStatus.label(entry.status),
                   style: TextStyle(
                     color: statusColor,
                     fontWeight: FontWeight.w800,
