@@ -1,3 +1,4 @@
+import '../widgets/oria_icon.dart';
 import '../core/friendly_error.dart';
 
 import 'package:flutter/material.dart';
@@ -197,8 +198,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                                 color: OriaTheme.surfaceAlt,
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: const Icon(
-                                Icons.savings_rounded,
+                              child: const OriaIcon(OriaGlyph.reserve,
                                 color: OriaTheme.blue,
                               ),
                             ),

@@ -1,3 +1,4 @@
+import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 
 import '../core/formatters.dart';
@@ -253,23 +254,23 @@ class _ShellScreenState extends State<ShellScreen> {
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.home_rounded),
-            label: 'Inicio',
+            icon: OriaIcon(OriaGlyph.home),
+            label: 'Início',
           ),
           NavigationDestination(
-            icon: Icon(Icons.calendar_month_rounded),
+            icon: OriaIcon(OriaGlyph.month),
             label: 'Mês',
           ),
           NavigationDestination(
-            icon: Icon(Icons.credit_card_rounded),
+            icon: OriaIcon(OriaGlyph.cards),
             label: 'Cartões',
           ),
           NavigationDestination(
-            icon: Icon(Icons.savings_rounded),
+            icon: OriaIcon(OriaGlyph.reserve),
             label: 'Metas',
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_rounded),
+            icon: OriaIcon(OriaGlyph.settings),
             label: 'Ajustes',
           ),
         ],

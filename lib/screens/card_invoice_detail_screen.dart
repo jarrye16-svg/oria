@@ -1,3 +1,4 @@
+import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
@@ -337,8 +338,7 @@ class _InvoiceHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.credit_card_rounded,
+              const OriaIcon(OriaGlyph.cards,
                 color: Colors.white,
                 size: 30,
               ),
@@ -678,7 +678,7 @@ class _EmptyInvoice extends StatelessWidget {
       ),
       child: const Column(
         children: [
-          Icon(Icons.receipt_long_rounded, color: OriaTheme.blue, size: 34),
+          OriaIcon(OriaGlyph.bill, color: OriaTheme.blue, size: 34),
           SizedBox(height: 10),
           Text(
             'Nenhum lançamento neste cartão',

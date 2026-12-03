@@ -1,3 +1,4 @@
+import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
@@ -154,7 +155,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                         CircleAvatar(
                           radius: 24,
                           backgroundColor: const Color(0xFFEFF6FF),
-                          child: Icon(
+                          child: OriaIcon(
                             EntryMode.icon(widget.mode),
                             color: OriaTheme.blue,
                           ),
@@ -218,7 +219,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                       CircleAvatar(
                         radius: 28,
                         backgroundColor: const Color(0xFFEFF6FF),
-                        child: Icon(
+                        child: OriaIcon(
                           EntryMode.icon(widget.mode),
                           color: OriaTheme.blue,
                         ),
