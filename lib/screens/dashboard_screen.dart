@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
+import 'purchase_simulation.dart';
 import '../core/formatters.dart';
 import '../core/status.dart';
 import '../models/entry.dart';
@@ -113,7 +114,8 @@ class DashboardScreen extends StatelessWidget {
       SummaryCard(
         title: 'Saldo previsto',
         value: money(previsaoMes),
-        subtitle: 'Entradas − saídas',
+        subtitle: loading || error != null ? 'Entradas − saídas' : 'Simular uma compra',
+        onTap: loading || error != null ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PurchaseSimulation(month: month, plannedBalance: previsaoMes))),
         icon: Icons.account_balance_wallet_rounded,
         success: previsaoMes >= 0,
         danger: previsaoMes < 0,
