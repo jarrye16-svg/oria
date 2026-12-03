@@ -1,3 +1,4 @@
+import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -627,7 +628,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                     decoration: const InputDecoration(
                       labelText: 'Cartão lançado',
                       helperText: 'Usaremos o cartão selecionado como nome',
-                      prefixIcon: Icon(Icons.credit_card_rounded),
+                      prefixIcon: OriaIcon(OriaGlyph.cards),
                     ),
                     items: _cards
                         .map(
@@ -652,7 +653,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                       helperText: _incomeToGoal
                           ? 'O valor também será somado ao porquinho'
                           : 'Esse lançamento já entra como porquinho',
-                      prefixIcon: const Icon(Icons.savings_rounded),
+                      prefixIcon: const OriaIcon(OriaGlyph.reserve),
                     ),
                     items: _goals
                         .map(
@@ -842,7 +843,7 @@ class _LockedModeInfo extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(EntryMode.icon(mode), color: Colors.white),
+          OriaIcon(EntryMode.icon(mode), color: Colors.white),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -950,8 +951,7 @@ class _IncomeDestinationPicker extends StatelessWidget {
             ChoiceChip(
               selected: selected == 'goal',
               showCheckmark: false,
-              avatar: Icon(
-                Icons.savings_rounded,
+              avatar: OriaIcon(OriaGlyph.reserve,
                 size: 18,
                 color: selected == 'goal' ? Colors.white : OriaTheme.blue,
               ),
@@ -1053,7 +1053,7 @@ class _ModePicker extends StatelessWidget {
         return ChoiceChip(
           selected: isSelected,
           showCheckmark: false,
-          avatar: Icon(
+          avatar: OriaIcon(
             EntryMode.icon(mode),
             size: 18,
             color: isSelected ? Colors.white : OriaTheme.blue,

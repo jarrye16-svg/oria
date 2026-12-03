@@ -1,3 +1,4 @@
+import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
@@ -75,18 +76,18 @@ class EntryMode {
     }
   }
 
-  static IconData icon(String value) {
+  static OriaGlyph icon(String value) {
     switch (value) {
       case income:
-        return Icons.south_west_rounded;
+        return OriaGlyph.income;
       case cardInvoice:
-        return Icons.credit_card_rounded;
+        return OriaGlyph.cards;
       case financing:
-        return Icons.two_wheeler_rounded;
+        return OriaGlyph.vehicle;
       case goalContribution:
-        return Icons.savings_rounded;
+        return OriaGlyph.reserve;
       default:
-        return Icons.receipt_long_rounded;
+        return OriaGlyph.bill;
     }
   }
 }

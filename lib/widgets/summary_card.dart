@@ -1,3 +1,4 @@
+import 'oria_icon.dart';
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
@@ -6,7 +7,7 @@ class SummaryCard extends StatelessWidget {
   final String title;
   final String value;
   final String? subtitle;
-  final IconData icon;
+  final OriaGlyph icon;
   final bool highlight;
   final bool danger;
   final bool success;
@@ -77,7 +78,7 @@ class SummaryCard extends StatelessWidget {
                         color: highlight ? Colors.white.withValues(alpha: 0.16) : OriaTheme.surfaceAlt,
                         borderRadius: BorderRadius.circular(iconRadius),
                       ),
-                      child: Icon(icon, color: highlight ? Colors.white : iconColor),
+                      child: OriaIcon(icon, color: highlight ? Colors.white : iconColor),
                     ),
                     const Spacer(),
                     if (onTap != null)

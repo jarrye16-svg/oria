@@ -1,3 +1,4 @@
+import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
@@ -362,7 +363,7 @@ class _CreditCardBlock extends StatelessWidget {
                   ),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.credit_card_rounded, color: Colors.white, size: 22),
+                child: const OriaIcon(OriaGlyph.cards, color: Colors.white, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -428,7 +429,7 @@ class _CreditCardBlock extends StatelessWidget {
             width: double.infinity,
             child: OutlinedButton.icon(
               onPressed: onOpenInvoiceDetails,
-              icon: const Icon(Icons.receipt_long_rounded),
+              icon: const OriaIcon(OriaGlyph.bill),
               label: const Text('Ver fatura'),
             ),
           ),
@@ -581,7 +582,7 @@ class _EmptyCards extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.credit_card_rounded, color: OriaTheme.blue, size: 30),
+          const OriaIcon(OriaGlyph.cards, color: OriaTheme.blue, size: 30),
           const SizedBox(height: 14),
           const Text(
             'Nenhum cartão cadastrado',

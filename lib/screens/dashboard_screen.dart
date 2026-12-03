@@ -1,3 +1,4 @@
+import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
@@ -84,7 +85,7 @@ class DashboardScreen extends StatelessWidget {
         title: 'Entradas',
         value: money(entradas),
         subtitle: 'Receitas previstas',
-        icon: Icons.trending_up_rounded,
+        icon: OriaGlyph.income,
         success: entradas > 0,
         onTap: () => onOpenMode(EntryMode.income),
       ),
@@ -92,13 +93,13 @@ class DashboardScreen extends StatelessWidget {
         title: 'Saídas',
         value: money(despesasPrevistas),
         subtitle: 'Todas as despesas',
-        icon: Icons.trending_down_rounded,
+        icon: OriaGlyph.expense,
       ),
       SummaryCard(
         title: 'Pago no mês',
         value: money(pagoConfirmado),
         subtitle: 'Despesas pagas',
-        icon: Icons.verified_rounded,
+        icon: OriaGlyph.paid,
         onTap: () => onOpenMode('__paid__'),
       ),
       SummaryCard(
@@ -111,7 +112,7 @@ class DashboardScreen extends StatelessWidget {
                 PurchaseSimulation(month: month, plannedBalance: previsaoMes),
           ),
         ),
-        icon: Icons.account_balance_wallet_rounded,
+        icon: OriaGlyph.balance,
         success: previsaoMes >= 0,
         danger: previsaoMes < 0,
       ),
@@ -466,7 +467,7 @@ class _ModeShortcutCard extends StatelessWidget {
                   color: OriaTheme.surfaceAlt,
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: Icon(EntryMode.icon(mode), color: OriaTheme.blue),
+                child: OriaIcon(EntryMode.icon(mode), color: OriaTheme.blue),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -621,10 +622,7 @@ class _RecentEntryTile extends StatelessWidget {
                   : const Color(0xFFFFF3F4),
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Icon(
-              entry.isIncome
-                  ? Icons.south_west_rounded
-                  : Icons.north_east_rounded,
+            child: OriaIcon(entry.isIncome ? OriaGlyph.income : OriaGlyph.expense,
               color: entry.isIncome ? OriaTheme.success : OriaTheme.danger,
             ),
           ),
