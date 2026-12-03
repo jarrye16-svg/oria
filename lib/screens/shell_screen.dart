@@ -54,15 +54,17 @@ class _ShellScreenState extends State<ShellScreen> {
     });
 
     try {
-      final groups = await _entryService.getGroups(widget.house.id);
-      final entries = await _entryService.getEntries(
-        houseId: widget.house.id,
-        month: month,
-      );
-      final goalContributions = await _goalService.getMonthContributions(
-        houseId: widget.house.id,
-        month: month,
-      );
+      final results = await Future.wait<Object>([
+        _entryService.getGroups(widget.house.id),
+        _entryService.getEntries(houseId: widget.house.id, month: month),
+        _goalService.getMonthContributions(
+          houseId: widget.house.id,
+          month: month,
+        ),
+      ]);
+      final groups = results[0] as List<EntryGroup>;
+      final entries = results[1] as List<Entry>;
+      final goalContributions = results[2] as double;
 
       if (!mounted || request != _loadRequest) return;
 

@@ -6,6 +6,7 @@
 - `0024_security_join_attempt_limits.sql` restringe execute a uma allowlist, oculta a tabela de convites e guarda o bloqueio em schema privado com RLS.
 - Codigos de familia novos tem 8 digitos aleatorios. Cada conta tem 5 erros em 15 minutos; a partir do quinto, espera 15 minutos. Codigos antigos de 6 digitos continuam validos ate expirarem.
 - `0025_legacy_join_code_compatibility.sql` mantem clientes/PWAs antigos funcionais e faz suas tentativas passarem pelo mesmo bloqueio.
+- Migration `0026_restrict_house_members_mutations.sql` preparada nesta branch: remove escrita direta na tabela de membros; entrada, convites e alteracoes de papel continuam pelas RPCs validadas. A aplicacao no Supabase remoto ainda precisa ser confirmada.
 - O app aceita codigos de 6 ou 8 digitos e informa o bloqueio sem revelar se uma familia/codigo especifico existe.
 - Cadastro e redefinicao exigem senha de pelo menos 12 caracteres.
 - Na configuracao Auth do Supabase, a troca segura de senha foi habilitada; o endpoint de tokens foi reduzido de 150 para 30 requisicoes por 5 minutos por IP, e cadastro/entrada permanece em 10 por 5 minutos por IP.
@@ -25,7 +26,7 @@ A chave publishable/anon pode aparecer no navegador, mas somente e segura se RLS
 
 ## Antes de publicar
 
-1. Rode as migrations em ordem, incluindo `0024` e `0025`.
+1. Confira o historico de migrations do projeto e aplique, em ordem, as migrations ainda pendentes, incluindo `0024`, `0025` e `0026`.
 
 2. No Supabase:
    - Authentication > URL Configuration:
@@ -35,6 +36,7 @@ A chave publishable/anon pode aparecer no navegador, mas somente e segura se RLS
      - rodar e corrigir alertas
    - Database > Performance Advisor:
      - rodar e revisar alertas
+   - executar `supabase/tests/security_membership_permissions.sql` e os testes financeiros em `supabase/tests/`.
 
 3. No GitHub:
    - criar os secrets:
