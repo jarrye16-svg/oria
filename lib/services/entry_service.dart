@@ -77,12 +77,24 @@ class EntryService {
     return _readEntries(houseId);
   }
 
-  Future<List<Entry>> _readEntries(String houseId, {DateTime? month}) async {
+  Future<List<Entry>> getReportEntries(String houseId, DateTime month) {
+    return _readEntries(houseId,
+        start: DateTime(month.year, month.month - 5),
+        end: DateTime(month.year, month.month + 1));
+  }
+
+  Future<List<Entry>> _readEntries(String houseId,
+      {DateTime? month, DateTime? start, DateTime? end}) async {
     final entries = <Entry>[];
     while (true) {
       var query = supabase.from('entries').select().eq('house_id', houseId);
       if (month != null)
         query = query.eq('competence_month', isoDate(monthStart(month)));
+      if (start != null && end != null) {
+        query = query
+            .gte('competence_month', isoDate(start))
+            .lt('competence_month', isoDate(end));
+      }
       final rows = await query
           .order('competence_month', ascending: false)
           .order('type', ascending: false)
@@ -130,9 +142,8 @@ class EntryService {
       'status': status,
       'competence_month': isoDate(monthStart(competenceMonth)),
       'due_date': dueDate == null ? null : isoDate(dueDate),
-      'responsible': responsible?.trim().isEmpty ?? true
-          ? null
-          : responsible!.trim(),
+      'responsible':
+          responsible?.trim().isEmpty ?? true ? null : responsible!.trim(),
       'notes': notes?.trim().isEmpty ?? true ? null : notes!.trim(),
       'is_recurring': isRecurring,
       'mode': mode,
@@ -141,9 +152,8 @@ class EntryService {
     };
 
     if (id == null) {
-      payload['paid_at'] = status == 'paid'
-          ? DateTime.now().toUtc().toIso8601String()
-          : null;
+      payload['paid_at'] =
+          status == 'paid' ? DateTime.now().toUtc().toIso8601String() : null;
       if (requestId != null) payload['id'] = requestId;
       await supabase.from('entries').upsert(payload);
     } else {
@@ -195,9 +205,8 @@ class EntryService {
         'type': 'expense',
         'status': 'pending',
         'competence_month': isoDate(installmentMonth),
-        'due_date': installmentDueDate == null
-            ? null
-            : isoDate(installmentDueDate),
+        'due_date':
+            installmentDueDate == null ? null : isoDate(installmentDueDate),
         'responsible': null,
         'notes': notes?.trim().isEmpty ?? true ? null : notes!.trim(),
         'is_recurring': false,
@@ -220,14 +229,11 @@ class EntryService {
   }
 
   Future<void> setEntryPaid(Entry entry, bool paid) async {
-    await supabase
-        .from('entries')
-        .update({
-          'status': paid ? 'paid' : 'pending',
-          'paid_at': paid ? DateTime.now().toUtc().toIso8601String() : null,
-          'paid_by': paid ? supabase.auth.currentUser?.id : null,
-        })
-        .eq('id', entry.id);
+    await supabase.from('entries').update({
+      'status': paid ? 'paid' : 'pending',
+      'paid_at': paid ? DateTime.now().toUtc().toIso8601String() : null,
+      'paid_by': paid ? supabase.auth.currentUser?.id : null,
+    }).eq('id', entry.id);
   }
 
   Future<void> setEntriesPaid(List<Entry> entries, bool paid) async {
@@ -322,10 +328,9 @@ class EntryService {
     required String id,
     required String? notes,
   }) async {
-    await supabase
-        .from('entries')
-        .update({'notes': notes?.trim().isEmpty ?? true ? null : notes!.trim()})
-        .eq('id', id);
+    await supabase.from('entries').update({
+      'notes': notes?.trim().isEmpty ?? true ? null : notes!.trim()
+    }).eq('id', id);
   }
 
   Future<void> duplicateEntryToNextMonth(Entry entry) async {

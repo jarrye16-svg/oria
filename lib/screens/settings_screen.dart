@@ -116,7 +116,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         builder: (_) => ReportsScreen(
           house: widget.house,
           month: widget.month,
-          entries: widget.entries,
           groups: widget.groups,
         ),
       ),

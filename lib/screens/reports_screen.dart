@@ -11,15 +11,15 @@ import '../services/entry_service.dart';
 class ReportsScreen extends StatefulWidget {
   final House house;
   final DateTime month;
-  final List<Entry> entries;
   final List<EntryGroup> groups;
+  final Future<List<Entry>> Function(String, DateTime)? loadHistory;
 
   const ReportsScreen({
     super.key,
     required this.house,
     required this.month,
-    required this.entries,
     required this.groups,
+    this.loadHistory,
   });
 
   @override
@@ -33,6 +33,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
   List<Entry> _allEntries = [];
   bool _loadingHistory = true;
   String? _historyError;
+  int _request = 0;
 
   @override
   void initState() {
@@ -41,35 +42,45 @@ class _ReportsScreenState extends State<ReportsScreen> {
     _loadHistory();
   }
 
+  @override
+  void didUpdateWidget(ReportsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.house.id != widget.house.id ||
+        oldWidget.month != widget.month) {
+      _selectedMonth = monthStart(widget.month);
+      _loadHistory();
+    }
+  }
+
   Future<void> _loadHistory() async {
+    final request = ++_request;
     setState(() {
       _loadingHistory = true;
       _historyError = null;
     });
 
     try {
-      final entries = await _entryService.getAllEntries(
-        houseId: widget.house.id,
-      );
-      if (!mounted) return;
+      final load = widget.loadHistory ?? _entryService.getReportEntries;
+      final entries = await load(widget.house.id, _selectedMonth);
+      if (!mounted || request != _request) return;
 
       setState(() {
         _allEntries = entries;
         _loadingHistory = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
 
       setState(() {
-        _allEntries = widget.entries;
+        _allEntries = [];
         _loadingHistory = false;
-        _historyError = 'Não consegui carregar o histórico completo. Mostrando apenas o mês atual.';
+        _historyError =
+            'Não foi possível carregar os lançamentos deste período.';
       });
     }
   }
 
-  List<Entry> get _sourceEntries =>
-      _allEntries.isEmpty ? widget.entries : _allEntries;
+  List<Entry> get _sourceEntries => _allEntries;
 
   List<Entry> get _monthEntries {
     return _sourceEntries.where((entry) {
@@ -104,13 +115,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   void _changeMonth(int delta) {
-    setState(() {
-      _selectedMonth = DateTime(
-        _selectedMonth.year,
-        _selectedMonth.month + delta,
-        1,
-      );
-    });
+    _selectMonth(DateTime(_selectedMonth.year, _selectedMonth.month + delta));
+  }
+
+  void _selectMonth(DateTime month) {
+    if (_selectedMonth == month) return;
+    _selectedMonth = month;
+    _loadHistory();
   }
 
   String _groupName(String? id) {
@@ -175,8 +186,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           month: month,
           income: income,
           expense: expense,
-          current:
-              month.year == _selectedMonth.year &&
+          current: month.year == _selectedMonth.year &&
               month.month == _selectedMonth.month,
         ),
       );
@@ -215,7 +225,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
             children: [
               _Header(
                 month: _selectedMonth,
-                forecast: forecast,
+                forecast:
+                    _loadingHistory || _historyError != null ? null : forecast,
                 onPrevious: () => _changeMonth(-1),
                 onNext: () => _changeMonth(1),
               ),
@@ -226,64 +237,68 @@ class _ReportsScreenState extends State<ReportsScreen> {
               if (_historyError != null) ...[
                 const SizedBox(height: 12),
                 _NoticeCard(text: _historyError!),
+                TextButton(
+                    onPressed: _loadHistory,
+                    child: const Text('Tentar novamente')),
               ],
               const SizedBox(height: 14),
-              _MonthHistoryChart(
-                points: _historyPoints(),
-                onSelect: (month) =>
-                    setState(() => _selectedMonth = monthStart(month)),
-              ),
-              const SizedBox(height: 14),
-              _MonthInvoiceCard(
-                month: _selectedMonth,
-                plannedIncome: plannedIncome,
-                plannedExpense: plannedExpense,
-                paidExpense: paidExpense,
-                pendingExpense: pendingExpense,
-                forecast: forecast,
-                realBalance: realBalance,
-              ),
-              const SizedBox(height: 14),
-              _SummaryGrid(
-                cards: [
-                  _ReportCard(
-                    title: 'Entradas',
-                    value: money(plannedIncome),
-                    icon: Icons.trending_up_rounded,
-                    good: true,
-                  ),
-                  _ReportCard(
-                    title: 'Despesas',
-                    value: money(plannedExpense),
-                    icon: Icons.receipt_long_rounded,
-                    danger: plannedExpense > plannedIncome,
-                  ),
-                  _ReportCard(
-                    title: 'Pago',
-                    value: money(paidExpense),
-                    icon: Icons.verified_rounded,
-                    good: true,
-                  ),
-                  _ReportCard(
-                    title: 'Pendente',
-                    value: money(pendingExpense),
-                    icon: Icons.schedule_rounded,
-                    danger: pendingExpense > 0,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              _Breakdown(
-                title: 'Maiores gastos',
-                rows: _topExpenses(monthEntries),
-              ),
-              const SizedBox(height: 16),
-              _Breakdown(
-                title: 'Por categoria',
-                rows: _byCategory(monthEntries),
-              ),
-              const SizedBox(height: 16),
-              _Breakdown(title: 'Por cartão', rows: _byCard(monthEntries)),
+              if (!_loadingHistory && _historyError == null) ...[
+                _MonthHistoryChart(
+                  points: _historyPoints(),
+                  onSelect: _selectMonth,
+                ),
+                const SizedBox(height: 14),
+                _MonthInvoiceCard(
+                  month: _selectedMonth,
+                  plannedIncome: plannedIncome,
+                  plannedExpense: plannedExpense,
+                  paidExpense: paidExpense,
+                  pendingExpense: pendingExpense,
+                  forecast: forecast,
+                  realBalance: realBalance,
+                ),
+                const SizedBox(height: 14),
+                _SummaryGrid(
+                  cards: [
+                    _ReportCard(
+                      title: 'Entradas',
+                      value: money(plannedIncome),
+                      icon: Icons.trending_up_rounded,
+                      good: true,
+                    ),
+                    _ReportCard(
+                      title: 'Despesas',
+                      value: money(plannedExpense),
+                      icon: Icons.receipt_long_rounded,
+                      danger: plannedExpense > plannedIncome,
+                    ),
+                    _ReportCard(
+                      title: 'Pago',
+                      value: money(paidExpense),
+                      icon: Icons.verified_rounded,
+                      good: true,
+                    ),
+                    _ReportCard(
+                      title: 'Pendente',
+                      value: money(pendingExpense),
+                      icon: Icons.schedule_rounded,
+                      danger: pendingExpense > 0,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _Breakdown(
+                  title: 'Maiores gastos',
+                  rows: _topExpenses(monthEntries),
+                ),
+                const SizedBox(height: 16),
+                _Breakdown(
+                  title: 'Por categoria',
+                  rows: _byCategory(monthEntries),
+                ),
+                const SizedBox(height: 16),
+                _Breakdown(title: 'Por cartão', rows: _byCard(monthEntries)),
+              ],
             ],
           ),
         ),
@@ -294,7 +309,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
 class _Header extends StatelessWidget {
   final DateTime month;
-  final double forecast;
+  final double? forecast;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
 
@@ -307,7 +322,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final positive = forecast >= 0;
+    final positive = (forecast ?? 0) >= 0;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -322,17 +337,10 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'CONTROLE MENSAL',
-            style: TextStyle(
-              color: Colors.white70,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 8),
           Row(
             children: [
               IconButton(
+                tooltip: 'Mês anterior',
                 onPressed: onPrevious,
                 icon: const Icon(Icons.chevron_left_rounded),
                 color: Colors.white,
@@ -350,6 +358,7 @@ class _Header extends StatelessWidget {
                 ),
               ),
               IconButton(
+                tooltip: 'Próximo mês',
                 onPressed: onNext,
                 icon: const Icon(Icons.chevron_right_rounded),
                 color: Colors.white,
@@ -358,15 +367,18 @@ class _Header extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Text(
-            positive
-                ? 'Mês previsto no positivo.'
-                : 'Atenção: mês previsto no negativo.',
-            style: const TextStyle(
-              color: Colors.white70,
-              fontWeight: FontWeight.w700,
+          if (forecast != null)
+            Text(
+              forecast == 0
+                  ? 'Entradas e despesas previstas têm o mesmo total.'
+                  : positive
+                      ? 'Mês previsto no positivo.'
+                      : 'Atenção: mês previsto no negativo.',
+              style: const TextStyle(
+                color: Colors.white70,
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
           const SizedBox(height: 14),
           Container(
             width: double.infinity,
@@ -387,7 +399,7 @@ class _Header extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  money(forecast),
+                  forecast == null ? '—' : money(forecast!),
                   style: TextStyle(
                     color: positive ? Colors.white : const Color(0xFFFFD1D1),
                     fontSize: 28,
@@ -412,9 +424,8 @@ class _MonthHistoryChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final maxValue = points.fold<double>(0, (max, point) {
-      final pointMax = point.expense > point.income
-          ? point.expense
-          : point.income;
+      final pointMax =
+          point.expense > point.income ? point.expense : point.income;
       return pointMax > max ? pointMax : max;
     });
 
@@ -429,12 +440,12 @@ class _MonthHistoryChart extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Histórico real',
+            'Planejamento em seis meses',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 4),
           const Text(
-            'Últimos meses com entradas e despesas registradas.',
+            'Entradas e despesas previstas. Toque em um mês para ver os valores.',
             style: TextStyle(
               color: OriaTheme.muted,
               fontWeight: FontWeight.w600,
@@ -442,7 +453,7 @@ class _MonthHistoryChart extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           SizedBox(
-            height: 210,
+            height: 172 + MediaQuery.textScalerOf(context).scale(14) * 2,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: points.map((point) {
@@ -459,10 +470,16 @@ class _MonthHistoryChart extends StatelessWidget {
                     onTap: () => onSelect(point.month),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: _HistoryBar(
-                        point: point,
-                        incomePct: incomePct,
-                        expensePct: expensePct,
+                      child: Semantics(
+                        button: true,
+                        selected: point.current,
+                        excludeSemantics: true,
+                        label:
+                            '${monthLabel(point.month)}, entradas ${money(point.income)}, despesas ${money(point.expense)}',
+                        child: _HistoryBar(
+                            point: point,
+                            incomePct: incomePct,
+                            expensePct: expensePct),
                       ),
                     ),
                   ),
@@ -503,18 +520,6 @@ class _HistoryBar extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            money(point.expense),
-            style: const TextStyle(
-              color: OriaTheme.muted,
-              fontSize: 10,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
         SizedBox(
           height: 130,
           child: Row(
@@ -534,9 +539,7 @@ class _HistoryBar extends StatelessWidget {
                 width: 12,
                 height: expenseHeight,
                 decoration: BoxDecoration(
-                  color: point.current
-                      ? OriaTheme.blue
-                      : const Color(0xFFB8BCC5),
+                  color: OriaTheme.blue,
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -628,7 +631,9 @@ class _MonthInvoiceCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    positive ? 'Positivo' : 'Negativo',
+                    forecast == 0
+                        ? 'Equilibrado'
+                        : (positive ? 'Positivo' : 'Negativo'),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
