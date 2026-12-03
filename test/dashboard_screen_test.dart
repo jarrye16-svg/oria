@@ -81,4 +81,54 @@ void main() {
     expect(find.text(money(1500)), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+      'Agenda prioriza vencimentos e permite consultar os demais registros',
+      (t) async {
+    Entry bill(String id, String status, String? due) => Entry.fromMap({
+          'id': id,
+          'title': id,
+          'house_id': 'house',
+          'type': 'expense',
+          'status': status,
+          'amount': 10,
+          'competence_month': '2026-01-01',
+          'due_date': due,
+        });
+    await t.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: DashboardScreen(
+      house: const House(id: 'house', name: 'Casa', role: 'admin'),
+      month: month,
+      groups: const [],
+      entries: [
+        bill('Sem data', 'pending', null),
+        bill('Água', 'partial', '2026-01-09'),
+        bill('Luz', 'pending', '2026-01-02'),
+        bill('Quitada', 'paid', '2026-01-01')
+      ],
+      loading: false,
+      error: null,
+      goalContributions: 0,
+      onPreviousMonth: () {},
+      onNextMonth: () {},
+      onRefresh: () async {},
+      onAdd: () {},
+      onOpenMode: (_) {},
+      onAddForMode: (_) {},
+    ))));
+    await t.scrollUntilVisible(find.text('A pagar'), 300,
+        scrollable: find.byType(Scrollable).first);
+    await t.scrollUntilVisible(find.text('Sem data'), 150,
+        scrollable: find.byType(Scrollable).first);
+    expect(t.getTopLeft(find.text('Luz')).dy,
+        lessThan(t.getTopLeft(find.text('Água')).dy));
+    expect(t.getTopLeft(find.text('Água')).dy,
+        lessThan(t.getTopLeft(find.text('Sem data')).dy));
+    expect(find.text('Quitada'), findsNothing);
+    await t.ensureVisible(find.text('Todos'));
+    await t.tap(find.text('Todos'));
+    await t.pumpAndSettle();
+    expect(find.text('Quitada'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }
