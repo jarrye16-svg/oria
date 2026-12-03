@@ -50,7 +50,7 @@ class DashboardScreen extends StatelessWidget {
     final width = MediaQuery.of(context).size.width;
     final isWide = width >= 980;
     final textScale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final cardExtent = (isWide ? 180.0 : 184.0) +
+    final cardExtent = (isWide ? 192.0 : 196.0) +
         (textScale - 1).clamp(0.0, double.infinity) * 90;
 
     final monthEntries = entries
@@ -79,15 +79,6 @@ class DashboardScreen extends StatelessWidget {
     final faltaPagar = monthEntries
         .where((entry) => entry.isExpense && !entry.isPaid)
         .fold<double>(0, (sum, entry) => sum + entry.amount);
-
-    final sortedEntries = [...entries]
-      ..sort((a, b) {
-        final da = a.dueDate ?? a.competenceMonth;
-        final db = b.dueDate ?? b.competenceMonth;
-        return db.compareTo(da);
-      });
-
-    final latestEntries = sortedEntries.take(4).toList();
 
     final cards = [
       SummaryCard(
@@ -195,22 +186,8 @@ class DashboardScreen extends StatelessWidget {
               );
             }),
             const SizedBox(height: 12),
-            _SectionTitle(
-              title: 'Últimos lançamentos',
-              subtitle: latestEntries.isEmpty
-                  ? 'Ainda não há lançamentos nesse mês.'
-                  : 'Acompanhe os últimos itens cadastrados.',
-            ),
-            const SizedBox(height: 12),
-            if (latestEntries.isEmpty)
-              const _EmptyDashboard()
-            else
-              ...latestEntries.map(
-                (entry) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _RecentEntryTile(entry: entry),
-                ),
-              ),
+            if (!loading && error == null)
+              _MonthAgenda(entries: entries, key: ValueKey((house.id, month.year, month.month))),
           ],
         ),
       ),
@@ -533,6 +510,54 @@ class _ModeShortcutCard extends StatelessWidget {
   }
 }
 
+class _MonthAgenda extends StatefulWidget {
+  const _MonthAgenda({super.key, required this.entries});
+  final List<Entry> entries;
+
+  @override
+  State<_MonthAgenda> createState() => _MonthAgendaState();
+}
+
+class _MonthAgendaState extends State<_MonthAgenda> {
+  bool _pendingOnly = true;
+  int _limit = 4;
+  void _filter(bool pending) => setState(() { _pendingOnly = pending; _limit = 4; });
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.entries.isEmpty) return const _EmptyDashboard();
+    final entries = widget.entries.where((e) => !_pendingOnly ||
+        (e.isExpense && e.countsInPlanned && !e.isPaid)).toList()
+      ..sort((a, b) {
+        final da = a.dueDate;
+        final db = b.dueDate;
+        if (da == null && db != null) return 1;
+        if (db == null && da != null) return -1;
+        final dateOrder = da?.compareTo(db!) ?? 0;
+        if (dateOrder != 0) return dateOrder;
+        final titleOrder = a.title.compareTo(b.title);
+        return titleOrder != 0 ? titleOrder : a.id.compareTo(b.id);
+      });
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('Agenda do mês', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 8),
+      Wrap(spacing: 8, children: [
+        ChoiceChip(label: const Text('A pagar'), selected: _pendingOnly,
+            onSelected: (_) => _filter(true)),
+        ChoiceChip(label: const Text('Todos'), selected: !_pendingOnly,
+            onSelected: (_) => _filter(false)),
+      ]),
+      const SizedBox(height: 8),
+      if (entries.isEmpty)
+        const Text('Nenhuma despesa em aberto neste mês.'),
+      for (final entry in entries.take(_limit))
+        Padding(padding: const EdgeInsets.only(bottom: 10), child: _RecentEntryTile(entry: entry)),
+      if (entries.length > _limit)
+        TextButton(onPressed: () => setState(() => _limit += 8), child: const Text('Mais lançamentos')),
+    ]);
+  }
+}
+
 class _RecentEntryTile extends StatelessWidget {
   final Entry entry;
 
@@ -605,7 +630,7 @@ class _RecentEntryTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  EntryStatus.label(entry.status),
+                  entry.status == EntryStatus.partial ? 'Parcial · valor total' : EntryStatus.label(entry.status),
                   style: TextStyle(
                     color: statusColor,
                     fontWeight: FontWeight.w800,
