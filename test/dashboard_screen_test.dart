@@ -131,4 +131,35 @@ void main() {
     expect(find.text('Quitada'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+  testWidgets('Falha de rede não vira saldo zero e permite tentar novamente',
+      (t) async {
+    var retries = 0;
+    Widget home(bool loading, String? error) => MaterialApp(
+        home: Scaffold(
+            body: DashboardScreen(
+                house: const House(id: 'h', name: 'Família', role: 'admin'),
+                month: month,
+                groups: const [],
+                entries: const [],
+                loading: loading,
+                error: error,
+                goalContributions: 0,
+                onPreviousMonth: () {},
+                onNextMonth: () {},
+                onRefresh: () async {
+                  retries++;
+                },
+                onAdd: () {},
+                onOpenMode: (_) {},
+                onAddForMode: (_) {})));
+    await t.pumpWidget(home(true, null));
+    expect(find.byType(SummaryCard), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await t.pumpWidget(home(false, 'Falha na consulta'));
+    expect(find.text(money(0)), findsNothing);
+    await t.tap(find.text('Tentar novamente'));
+    expect(retries, 1);
+    await t.pumpWidget(home(false, null));
+    expect(find.text(money(0)), findsWidgets);
+  });
 }
