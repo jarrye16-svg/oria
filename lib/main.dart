@@ -19,7 +19,7 @@ Future<void> main() async {
 
   await Supabase.initialize(
     url: config.url,
-    anonKey: config.anonKey,
+    publishableKey: config.publishableKey,
   );
 
   runApp(const OriaApp());

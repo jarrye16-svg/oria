@@ -1,15 +1,16 @@
 class SupabaseRuntimeConfig {
   final String url;
-  final String anonKey;
+  final String publishableKey;
 
   const SupabaseRuntimeConfig({
     required this.url,
-    required this.anonKey,
+    required this.publishableKey,
   });
 
   const SupabaseRuntimeConfig.fromEnvironment()
       : url = const String.fromEnvironment('SUPABASE_URL'),
-        anonKey = const String.fromEnvironment('SUPABASE_ANON_KEY');
+        // Keep the existing environment variable name for deployed builds.
+        publishableKey = const String.fromEnvironment('SUPABASE_ANON_KEY');
 
-  bool get isMissing => url.trim().isEmpty || anonKey.trim().isEmpty;
+  bool get isMissing => url.trim().isEmpty || publishableKey.trim().isEmpty;
 }
