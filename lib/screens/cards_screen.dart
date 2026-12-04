@@ -1,3 +1,4 @@
+import '../widgets/card_miniature.dart';
 import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 
@@ -352,19 +353,7 @@ class _CreditCardBlock extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF2453D4), Color(0xFF102B6B)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const OriaIcon(OriaGlyph.cards, color: Colors.white, size: 22),
-              ),
+              CardMiniature(CardArtwork.resolve(card.bankName, card.name)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -657,6 +646,7 @@ class _CardForm extends StatefulWidget {
 class _CardFormState extends State<_CardForm> {
   final _service = CardService();
   final _name = TextEditingController();
+  final _issuer = TextEditingController();
   final _owner = TextEditingController();
   final _closing = TextEditingController();
   final _due = TextEditingController();
@@ -669,6 +659,7 @@ class _CardFormState extends State<_CardForm> {
     super.initState();
     final c = widget.card;
     _name.text = c?.name ?? '';
+    _issuer.text = c?.bankName ?? '';
     _owner.text = c?.ownerName ?? '';
     _closing.text = c?.closingDay?.toString() ?? '';
     _due.text = c?.dueDay?.toString() ?? '';
@@ -679,6 +670,7 @@ class _CardFormState extends State<_CardForm> {
   void dispose() {
     _name.dispose();
     _owner.dispose();
+    _issuer.dispose();
     _closing.dispose();
     _due.dispose();
     _limit.dispose();
@@ -688,7 +680,7 @@ class _CardFormState extends State<_CardForm> {
   Future<void> _save() async {
     if (_name.text.trim().length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Informe a bandeira/cartão.')),
+        const SnackBar(content: Text('Informe o nome do cartão.')),
       );
       return;
     }
@@ -699,7 +691,7 @@ class _CardFormState extends State<_CardForm> {
         houseId: widget.house.id,
         name: _name.text,
         ownerName: _owner.text,
-        bankName: '',
+        bankName: _issuer.text,
         closingDay: int.tryParse(_closing.text),
         dueDay: int.tryParse(_due.text),
         limitAmount: _limit.text.trim().isEmpty ? null : parseMoney(_limit.text),
@@ -744,9 +736,14 @@ class _CardFormState extends State<_CardForm> {
               TextField(
                 controller: _name,
                 decoration: const InputDecoration(
-                  labelText: 'Bandeira do cartão',
+                  labelText: 'Nome do cartão',
                   hintText: 'Ex.: Inter, Nubank, Neon, Visa',
                 ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _issuer,
+                decoration: const InputDecoration(labelText: 'Banco emissor (opcional)', hintText: 'Ex.: Nubank, Neon, Inter'),
               ),
               const SizedBox(height: 10),
               TextField(

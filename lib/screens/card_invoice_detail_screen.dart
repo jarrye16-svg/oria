@@ -1,3 +1,4 @@
+import '../widgets/card_miniature.dart';
 import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 
@@ -243,6 +244,7 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
           children: [
             _InvoiceHero(
               cardName: _cardName,
+              art: CardArtwork.resolve(widget.card.bankName, widget.card.name),
               status: _statusLabel,
               statusColor: _statusColor,
               dueLabel: _dueLabel,
@@ -301,6 +303,7 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
 
 class _InvoiceHero extends StatelessWidget {
   final String cardName;
+  final CardArtwork art;
   final String status;
   final Color statusColor;
   final String dueLabel;
@@ -308,6 +311,7 @@ class _InvoiceHero extends StatelessWidget {
 
   const _InvoiceHero({
     required this.cardName,
+    required this.art,
     required this.status,
     required this.statusColor,
     required this.dueLabel,
@@ -338,10 +342,7 @@ class _InvoiceHero extends StatelessWidget {
         children: [
           Row(
             children: [
-              const OriaIcon(OriaGlyph.cards,
-                color: Colors.white,
-                size: 30,
-              ),
+              CardMiniature(art),
               const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(
