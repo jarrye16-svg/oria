@@ -678,6 +678,12 @@ class _CardFormState extends State<_CardForm> {
   }
 
   Future<void> _save() async {
+    if (_issuer.text.trim().runes.length > 80) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Use até 80 caracteres no nome do banco.')),
+      );
+      return;
+    }
     if (_name.text.trim().length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Informe o nome do cartão.')),
