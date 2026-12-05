@@ -14,7 +14,7 @@ import 'entry_form_screen.dart';
 import 'goals_screen.dart';
 import 'mode_entries_screen.dart';
 import 'month_screen.dart';
-import 'paid_entries_screen.dart';
+import 'expense_entries_screen.dart';
 import 'settings_screen.dart';
 
 class ShellScreen extends StatefulWidget {
@@ -129,10 +129,11 @@ class _ShellScreenState extends State<ShellScreen> {
   }
 
   Future<void> _openModeEntries(String mode) async {
-    if (mode == '__paid__') {
+    if (mode == '__paid__' || mode == '__expenses__') {
       await Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => PaidEntriesScreen(
+          builder: (_) => ExpenseEntriesScreen(
+            paidOnly: mode == '__paid__',
             house: widget.house,
             month: _month,
             groups: _groups,

@@ -6,8 +6,10 @@ import 'package:oria/models/entry.dart';
 import 'package:oria/models/house.dart';
 import 'package:oria/screens/dashboard_screen.dart';
 import 'package:oria/widgets/summary_card.dart';
+import 'package:oria/screens/expense_entries_screen.dart';
 
 void main() {
+  String? selected;
   final month = DateTime(2026, 1);
   setUpAll(() => initializeDateFormatting('pt_BR'));
 
@@ -57,7 +59,7 @@ void main() {
           onNextMonth: () {},
           onRefresh: () async {},
           onAdd: () {},
-          onOpenMode: (_) {},
+          onOpenMode: (mode) => selected = mode,
           onAddForMode: (_) {},
         ),
       ),
@@ -74,11 +76,33 @@ void main() {
       'Pago no mês': money(500),
       'Saldo previsto': money(1900),
     });
+    await tester.ensureVisible(find.text('Saídas'));
+    await tester.tap(find.text('Saídas'));
+    expect(selected, '__expenses__');
     await tester.scrollUntilVisible(find.text('Falta pagar'), 200,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('83,3% pago'), findsOneWidget);
     expect(find.text(money(100)), findsOneWidget);
     expect(find.text(money(1500)), findsOneWidget);
+    final dashboard =
+        tester.widget<DashboardScreen>(find.byType(DashboardScreen));
+    for (final paid in [false, true]) {
+      await tester.pumpWidget(MaterialApp(
+          home: ExpenseEntriesScreen(
+        paidOnly: paid,
+        house: dashboard.house,
+        month: month,
+        entries: dashboard.entries,
+        groups: const [],
+        onRefresh: () async {},
+        onPreviousMonth: () {},
+        onNextMonth: () {},
+        onEdit: (_) async {},
+      )));
+      await tester.pumpAndSettle();
+      expect(find.text(money(paid ? 500 : 600)), findsOneWidget);
+      expect(find.text(paid ? '2 despesas' : '3 despesas'), findsOneWidget);
+    }
     expect(tester.takeException(), isNull);
   });
   testWidgets(

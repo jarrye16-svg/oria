@@ -93,6 +93,7 @@ class DashboardScreen extends StatelessWidget {
         title: 'Saídas',
         value: money(despesasPrevistas),
         subtitle: 'Todas as despesas',
+        onTap: () => onOpenMode('__expenses__'),
         icon: OriaGlyph.expense,
       ),
       SummaryCard(

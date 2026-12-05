@@ -9,7 +9,8 @@ import '../services/entry_service.dart';
 import '../widgets/entry_tile.dart';
 import '../widgets/month_header.dart';
 
-class PaidEntriesScreen extends StatefulWidget {
+class ExpenseEntriesScreen extends StatefulWidget {
+  final bool paidOnly;
   final House house;
   final DateTime month;
   final List<Entry> entries;
@@ -19,8 +20,9 @@ class PaidEntriesScreen extends StatefulWidget {
   final VoidCallback onNextMonth;
   final Future<void> Function(Entry entry) onEdit;
 
-  const PaidEntriesScreen({
+  const ExpenseEntriesScreen({
     super.key,
+    required this.paidOnly,
     required this.house,
     required this.month,
     required this.entries,
@@ -32,41 +34,51 @@ class PaidEntriesScreen extends StatefulWidget {
   });
 
   @override
-  State<PaidEntriesScreen> createState() => _PaidEntriesScreenState();
+  State<ExpenseEntriesScreen> createState() => _ExpenseEntriesScreenState();
 }
 
-class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
+class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
   final _entryService = EntryService();
 
+  late DateTime _month;
   late List<Entry> _entries;
   bool _loading = false;
 
   @override
   void initState() {
     super.initState();
+    _month = widget.month;
     _entries = List<Entry>.from(widget.entries);
   }
 
-  Future<void> _reloadLocal() async {
+  Future<void> _reloadLocal([int delta = 0]) async {
+    if (!mounted || _loading) return;
+    final target = DateTime(_month.year, _month.month + delta);
     setState(() => _loading = true);
 
     try {
       final latest = await _entryService.getEntries(
         houseId: widget.house.id,
-        month: widget.month,
+        month: target,
       );
 
       if (!mounted) return;
 
       setState(() {
         _entries = latest;
+        _month = target;
         _loading = false;
       });
 
-      await widget.onRefresh();
+      if (delta < 0) widget.onPreviousMonth();
+      if (delta > 0) widget.onNextMonth();
+      if (delta == 0) await widget.onRefresh();
     } catch (_) {
       if (!mounted) return;
       setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text(
+              'Não foi possível atualizar as despesas. Tente novamente.')));
     }
   }
 
@@ -77,15 +89,24 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final paidEntries = _entries
-        .where((entry) => entry.countsInPlanned && entry.isExpense && entry.isPaid)
+    final paid = widget.paidOnly;
+    final title = paid ? 'Pago no mês' : 'Saídas';
+    final accent = paid ? OriaTheme.success : const Color(0xff204ac6);
+    final expenses = _entries
+        .where((entry) =>
+            entry.countsInPlanned &&
+            entry.isExpense &&
+            (!paid || entry.isPaid) &&
+            entry.houseId == widget.house.id &&
+            entry.competenceMonth.year == _month.year &&
+            entry.competenceMonth.month == _month.month)
         .toList();
 
-    final total = paidEntries.fold<double>(0, (sum, entry) => sum + entry.amount);
+    final total = expenses.fold<double>(0, (sum, entry) => sum + entry.amount);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pago no mês'),
+        title: Text(title),
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -102,9 +123,9 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
               ),
               const SizedBox(height: 16),
               MonthHeader(
-                month: widget.month,
-                onPrevious: widget.onPreviousMonth,
-                onNext: widget.onNextMonth,
+                month: _month,
+                onPrevious: () => _reloadLocal(-1),
+                onNext: () => _reloadLocal(1),
               ),
               const SizedBox(height: 16),
               if (_loading) const LinearProgressIndicator(),
@@ -120,12 +141,16 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
                   children: [
                     Row(
                       children: [
-                        const CircleAvatar(
+                        CircleAvatar(
                           radius: 24,
-                          backgroundColor: Color(0xFFE9FFF1),
+                          backgroundColor: paid
+                              ? const Color(0xFFE9FFF1)
+                              : const Color(0xffedf2ff),
                           child: Icon(
-                            Icons.verified_rounded,
-                            color: OriaTheme.success,
+                            paid
+                                ? Icons.verified_rounded
+                                : Icons.north_east_rounded,
+                            color: accent,
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -133,8 +158,8 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Pago no mês',
+                              Text(
+                                title,
                                 style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.w900,
@@ -142,7 +167,9 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${paidEntries.length} itens pagos',
+                                expenses.length == 1
+                                    ? '1 despesa'
+                                    : '${expenses.length} despesas',
                                 style: const TextStyle(
                                   color: OriaTheme.muted,
                                   fontWeight: FontWeight.w600,
@@ -156,15 +183,17 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
                     const SizedBox(height: 16),
                     Text(
                       money(total),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w900,
-                        color: OriaTheme.success,
+                        color: accent,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Soma de contas, cartões e porquinhos marcados como pagos',
+                    Text(
+                      paid
+                          ? 'Despesas marcadas como pagas'
+                          : 'Despesas pagas e em aberto',
                       style: TextStyle(
                         color: OriaTheme.muted,
                         fontWeight: FontWeight.w600,
@@ -174,7 +203,7 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              if (paidEntries.isEmpty)
+              if (expenses.isEmpty)
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
@@ -182,8 +211,10 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: OriaTheme.cardBorder),
                   ),
-                  child: const Text(
-                    'Nenhum item pago neste mês ainda.',
+                  child: Text(
+                    paid
+                        ? 'Nenhum item pago neste mês ainda.'
+                        : 'Nenhuma despesa neste mês.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: OriaTheme.muted,
@@ -192,14 +223,17 @@ class _PaidEntriesScreenState extends State<PaidEntriesScreen> {
                   ),
                 )
               else
-                ...paidEntries.map(
+                ...expenses.map(
                   (entry) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: EntryTile(
-                      entry: entry,
-                      onChanged: _reloadLocal,
-                      onTap: () => _edit(entry),
-                    ),
+                    child: IgnorePointer(
+                        ignoring: _loading,
+                        child: EntryTile(
+                          key: ValueKey(entry.id),
+                          entry: entry,
+                          onChanged: _reloadLocal,
+                          onTap: () => _edit(entry),
+                        )),
                   ),
                 ),
             ],
