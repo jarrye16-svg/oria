@@ -1,3 +1,4 @@
+import '../models/invoice_overview.dart';
 import '../widgets/card_miniature.dart';
 import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
@@ -50,46 +51,12 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
     return a.title.toLowerCase().compareTo(b.title.toLowerCase());
   }
 
-  double get _total => _entries
-      .where((e) => e.countsInPlanned)
-      .fold<double>(0, (s, e) => s + e.amount);
-  double get _paid => _entries
-      .where((e) => e.countsInPlanned && e.isPaid)
-      .fold<double>(0, (s, e) => s + e.amount);
-  double get _pending => _total - _paid;
-  int get _paidCount =>
-      _entries.where((e) => e.countsInPlanned && e.isPaid).length;
-  bool get _allPaid =>
-      _entries.any((e) => e.countsInPlanned) &&
-      _entries.where((e) => e.countsInPlanned).every((e) => e.isPaid);
-
   String get _cardName {
     final name = widget.card.name.trim();
     final owner = widget.card.ownerName.trim();
 
     if (owner.isEmpty || owner.toLowerCase() == 'casa') return name;
     return '$name - $owner';
-  }
-
-  String get _statusLabel {
-    if (!_entries.any((entry) => entry.countsInPlanned)) {
-      return 'Aguardando valor';
-    }
-    if (_allPaid) return 'Paga';
-    if (_paidCount > 0) return 'Parcial';
-    return 'Aberta';
-  }
-
-  Color get _statusColor {
-    if (_allPaid) return OriaTheme.success;
-    if (_paidCount > 0) return OriaTheme.blue;
-    return OriaTheme.danger;
-  }
-
-  String get _dueLabel {
-    final due = widget.card.dueDay;
-    if (due == null) return 'Sem vencimento';
-    return 'Vence dia $due';
   }
 
   Future<void> _toggleEntry(Entry entry) async {
@@ -235,6 +202,13 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final invoice = InvoiceOverview(widget.card, widget.month, _entries);
+    final dueLabel = [
+      invoice.closingLabel,
+      invoice.dueLabel,
+      if (widget.card.limitAmount != null)
+        'Limite: ${money(widget.card.limitAmount!)}',
+    ].whereType<String>().join('\n');
     return Scaffold(
       backgroundColor: OriaTheme.background,
       appBar: AppBar(title: const Text('Fatura do cartão')),
@@ -245,19 +219,35 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
             _InvoiceHero(
               cardName: _cardName,
               art: CardArtwork.resolve(widget.card.bankName, widget.card.name),
-              status: _statusLabel,
-              statusColor: _statusColor,
-              dueLabel: _dueLabel,
-              total: _total,
+              status: invoice.count == 0
+                  ? 'Sem lançamentos'
+                  : invoice.settled
+                      ? 'Paga'
+                      : invoice.partial
+                          ? 'Parcial'
+                          : 'Aberta',
+              statusColor: invoice.settled
+                  ? OriaTheme.success
+                  : invoice.partial
+                      ? const Color(0xff93510d)
+                      : OriaTheme.blueDark,
+              dueLabel: dueLabel,
+              total: invoice.totalCents / 100,
             ),
             const SizedBox(height: 12),
-            _InvoiceSummary(
-              total: _total,
-              paid: _paid,
-              pending: _pending,
-              paidCount: _paidCount,
-              totalCount: _entries.length,
-            ),
+            if (invoice.partial)
+              const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(
+                      'Pagamento parcial. Falta confirmar o valor pago para calcular quanto resta.'))
+            else if (invoice.count > 0)
+              _InvoiceSummary(
+                total: invoice.totalCents / 100,
+                paid: invoice.paidCents / 100,
+                pending: invoice.remaining! / 100,
+                paidCount: invoice.paidCount,
+                totalCount: invoice.count,
+              ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: _saving ? null : _addEntry,
@@ -278,14 +268,18 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
             ElevatedButton.icon(
               onPressed: _saving || _entries.isEmpty
                   ? null
-                  : () => _setAllPaid(!_allPaid),
+                  : () => _setAllPaid(!invoice.settled),
               icon: Icon(
-                _allPaid ? Icons.lock_open_rounded : Icons.check_circle_rounded,
+                invoice.settled
+                    ? Icons.lock_open_rounded
+                    : Icons.check_circle_rounded,
               ),
               label: Text(
                 _saving
                     ? 'Atualizando...'
-                    : (_allPaid ? 'Reabrir fatura' : 'Marcar fatura como paga'),
+                    : (invoice.settled
+                        ? 'Reabrir fatura'
+                        : 'Marcar fatura como paga'),
               ),
             ),
             const SizedBox(height: 10),
@@ -473,7 +467,7 @@ class _InvoiceSummary extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '$paidCount de $totalCount lançamento(s) pago(s)',
+                  'Lançamentos pagos: $paidCount de $totalCount',
                   style: const TextStyle(
                     color: OriaTheme.muted,
                     fontWeight: FontWeight.w700,
@@ -640,7 +634,9 @@ class _InvoiceEntryTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    dateLabel(entry.dueDate),
+                    entry.status == 'partial'
+                        ? 'Parcial · valor total'
+                        : dateLabel(entry.dueDate),
                     style: const TextStyle(
                       color: OriaTheme.muted,
                       fontWeight: FontWeight.w600,

@@ -215,6 +215,9 @@ class _ShellScreenState extends State<ShellScreen> {
         onEdit: (entry) => _openEntryForm(entry: entry),
       ),
       CardsScreen(
+        key: ValueKey(widget.house.id),
+        entriesLoading: _loading,
+        entriesError: _error,
         house: widget.house,
         month: _month,
         entries: _entries,
