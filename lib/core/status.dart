@@ -32,7 +32,7 @@ class EntryStatus {
       case paid:
         return OriaTheme.success;
       case partial:
-        return const Color(0xFFCA8A04);
+        return OriaTheme.partial;
       case ignored:
       case canceled:
         return OriaTheme.muted;

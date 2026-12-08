@@ -3,12 +3,20 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/oria_app.dart';
+import 'app/theme.dart';
+import 'app/theme_controller.dart';
 import 'core/supabase_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await initializeDateFormatting('pt_BR');
+
+  final themeController = OriaThemeController.instance;
+  await themeController.load();
+  OriaTheme.usePalette(themeController.resolve(
+    WidgetsBinding.instance.platformDispatcher.platformBrightness,
+  ));
 
   const config = SupabaseRuntimeConfig.fromEnvironment();
 

@@ -37,7 +37,7 @@ class AppLogo extends StatelessWidget {
         ),
         if (showText) ...[
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Oria',
             style: TextStyle(
               color: OriaTheme.blueDark,
@@ -47,7 +47,7 @@ class AppLogo extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Sua casa, seu mês, seu controle.',
             textAlign: TextAlign.center,
             style: TextStyle(

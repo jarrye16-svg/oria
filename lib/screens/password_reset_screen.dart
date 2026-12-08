@@ -92,10 +92,10 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                   Container(
                     padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: OriaTheme.surface,
                       borderRadius: BorderRadius.circular(30),
                       border: Border.all(color: OriaTheme.cardBorder),
-                      boxShadow: const [
+                      boxShadow: [
                         BoxShadow(
                           color: OriaTheme.shadow,
                           blurRadius: 28,
@@ -108,7 +108,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text(
+                          Text(
                             'Criar nova senha',
                             style: TextStyle(
                               fontSize: 28,
@@ -118,7 +118,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
+                          Text(
                             'Digite uma nova senha para acessar o Oria.',
                             style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600),
                           ),
@@ -206,7 +206,7 @@ class _MessageBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = success ? const Color(0xFFDCFCE7) : const Color(0xFFFFE4E6);
+    final bg = success ? OriaTheme.successBanner : OriaTheme.errorSoft;
     final fg = success ? OriaTheme.success : OriaTheme.danger;
 
     return Container(

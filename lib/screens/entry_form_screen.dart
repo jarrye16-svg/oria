@@ -504,7 +504,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   _modeLocked
                       ? 'Esse lançamento já está na área certa. Preencha só o necessário.'
                       : 'Escolha o tipo, informe valor e detalhes.',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: OriaTheme.muted,
                     fontWeight: FontWeight.w600,
                   ),
@@ -777,7 +777,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                             '$count parcelas de ${money(installmentAmount)}. '
                             'Total: ${money(installmentAmount * count)}. '
                             'A primeira entra em ${monthLabel(widget.month)}.',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: OriaTheme.text,
                               fontWeight: FontWeight.w600,
                             ),
@@ -838,7 +838,7 @@ class _LockedModeInfo extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: OriaTheme.blue,
+        color: OriaTheme.blueFill,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -880,18 +880,18 @@ class _UserInfo extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
       child: Row(
         children: [
-          const Icon(Icons.person_rounded, color: OriaTheme.blue),
+          Icon(Icons.person_rounded, color: OriaTheme.blue),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               'Lancado por $label',
-              style: const TextStyle(
+              style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w700,
               ),
@@ -917,7 +917,7 @@ class _IncomeDestinationPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Destino da entrada',
           style: TextStyle(
             color: OriaTheme.muted,
@@ -940,7 +940,7 @@ class _IncomeDestinationPicker extends StatelessWidget {
               ),
               label: const Text('Saldo da casa'),
               onSelected: (_) => onSelected('home'),
-              selectedColor: OriaTheme.blue,
+              selectedColor: OriaTheme.blueFill,
               backgroundColor: OriaTheme.surfaceAlt,
               side: BorderSide.none,
               labelStyle: TextStyle(
@@ -957,7 +957,7 @@ class _IncomeDestinationPicker extends StatelessWidget {
               ),
               label: const Text('Porquinho'),
               onSelected: (_) => onSelected('goal'),
-              selectedColor: OriaTheme.blue,
+              selectedColor: OriaTheme.blueFill,
               backgroundColor: OriaTheme.surfaceAlt,
               side: BorderSide.none,
               labelStyle: TextStyle(
@@ -988,10 +988,10 @@ class _StatusInfo extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: positive ? const Color(0xFFE9FFF1) : OriaTheme.surfaceAlt,
+        color: positive ? OriaTheme.successSoft : OriaTheme.surfaceAlt,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: positive ? const Color(0xFFBBF7D0) : OriaTheme.cardBorder,
+          color: positive ? OriaTheme.successBorder : OriaTheme.cardBorder,
         ),
       ),
       child: Row(
@@ -1007,7 +1007,7 @@ class _StatusInfo extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w900,
                     color: OriaTheme.text,
                   ),
@@ -1015,7 +1015,7 @@ class _StatusInfo extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: OriaTheme.muted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -1060,7 +1060,7 @@ class _ModePicker extends StatelessWidget {
           ),
           label: Text(EntryMode.label(mode)),
           onSelected: (_) => onSelected(mode),
-          selectedColor: OriaTheme.blue,
+          selectedColor: OriaTheme.blueFill,
           labelStyle: TextStyle(
             color: isSelected ? Colors.white : OriaTheme.blueDark,
             fontWeight: FontWeight.w800,

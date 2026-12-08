@@ -269,7 +269,7 @@ class _PaymentProgress extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -280,7 +280,7 @@ class _PaymentProgress extends StatelessWidget {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
           Text(total > 0 ? '$percent% pago' : 'Nenhuma despesa prevista',
-              style: const TextStyle(
+              style: TextStyle(
                   color: OriaTheme.muted, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           ClipRRect(
@@ -293,12 +293,12 @@ class _PaymentProgress extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          const Text('Falta pagar', style: TextStyle(color: OriaTheme.muted)),
+          Text('Falta pagar', style: TextStyle(color: OriaTheme.muted)),
           Text(money(remaining),
               style:
                   const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
           const Divider(height: 24),
-          const Text('Saldo realizado',
+          Text('Saldo realizado',
               style: TextStyle(color: OriaTheme.muted)),
           Text(money(realizedBalance),
               style: TextStyle(
@@ -335,15 +335,15 @@ class _HeroHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [OriaTheme.blue, OriaTheme.blueDark],
+        gradient: LinearGradient(
+          colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
-            color: Color(0x262453D4),
+            color: OriaTheme.heroShadow,
             blurRadius: 28,
             offset: Offset(0, 18),
           ),
@@ -455,7 +455,7 @@ class _ModeShortcutCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: OriaTheme.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: OriaTheme.cardBorder),
           ),
@@ -485,7 +485,7 @@ class _ModeShortcutCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       '$count itens • $paid pagos',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: OriaTheme.muted,
                         fontWeight: FontWeight.w600,
                       ),
@@ -493,7 +493,7 @@ class _ModeShortcutCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       money(total),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: OriaTheme.blueDark,
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
@@ -513,7 +513,7 @@ class _ModeShortcutCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
                     color: OriaTheme.muted,
                   ),
@@ -608,7 +608,7 @@ class _RecentEntryTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -619,8 +619,8 @@ class _RecentEntryTile extends StatelessWidget {
             height: 48,
             decoration: BoxDecoration(
               color: entry.isIncome
-                  ? const Color(0xFFE9FFF1)
-                  : const Color(0xFFFFF3F4),
+                  ? OriaTheme.successSoft
+                  : OriaTheme.dangerSoft,
               borderRadius: BorderRadius.circular(16),
             ),
             child: OriaIcon(entry.isIncome ? OriaGlyph.income : OriaGlyph.expense,
@@ -639,7 +639,7 @@ class _RecentEntryTile extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   dateLabel(entry.dueDate),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: OriaTheme.muted,
                     fontWeight: FontWeight.w600,
                   ),
@@ -702,7 +702,7 @@ class _SectionTitle extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           subtitle,
-          style: const TextStyle(
+          style: TextStyle(
             color: OriaTheme.muted,
             fontWeight: FontWeight.w600,
           ),
@@ -724,13 +724,13 @@ class _ErrorBox extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF1F2),
+          color: OriaTheme.errorSurface,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFFDA4AF)),
+          border: Border.all(color: OriaTheme.errorBorder),
         ),
         child: Text(
           message,
-          style: const TextStyle(
+          style: TextStyle(
             color: OriaTheme.danger,
             fontWeight: FontWeight.w700,
           ),
@@ -748,11 +748,11 @@ class _EmptyDashboard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
-      child: const Text(
+      child: Text(
         'Esse mês ainda está vazio. Use o botão + para lançar entradas, contas, cartões e porquinhos.',
         style: TextStyle(
           color: OriaTheme.muted,

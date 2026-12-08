@@ -20,7 +20,7 @@ class MonthHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -30,7 +30,7 @@ class MonthHeader extends StatelessWidget {
           Expanded(
             child: Column(
               children: [
-                const Text(
+                Text(
                   'Fechamento',
                   style: TextStyle(
                     color: OriaTheme.muted,
@@ -42,7 +42,7 @@ class MonthHeader extends StatelessWidget {
                 Text(
                   monthLabel(month),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w900,
                     color: OriaTheme.text,

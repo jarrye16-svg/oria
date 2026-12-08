@@ -127,7 +127,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
             children: [
               Text(
                 widget.house.name,
-                style: const TextStyle(
+                style: TextStyle(
                   color: OriaTheme.muted,
                   fontWeight: FontWeight.w700,
                 ),
@@ -143,7 +143,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: OriaTheme.surface,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: OriaTheme.cardBorder),
                 ),
@@ -154,7 +154,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                       children: [
                         CircleAvatar(
                           radius: 24,
-                          backgroundColor: const Color(0xFFEFF6FF),
+                          backgroundColor: OriaTheme.avatarBg,
                           child: OriaIcon(
                             EntryMode.icon(widget.mode),
                             color: OriaTheme.blue,
@@ -175,7 +175,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 '${filtered.length} itens • $paidCount pagos',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: OriaTheme.muted,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -188,14 +188,14 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                     const SizedBox(height: 16),
                     Text(
                       money(total),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.w900,
                         color: OriaTheme.blueDark,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Total do mês nesta área',
                       style: TextStyle(
                         color: OriaTheme.muted,
@@ -210,7 +210,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: OriaTheme.surface,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: OriaTheme.cardBorder),
                   ),
@@ -218,7 +218,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                     children: [
                       CircleAvatar(
                         radius: 28,
-                        backgroundColor: const Color(0xFFEFF6FF),
+                        backgroundColor: OriaTheme.avatarBg,
                         child: OriaIcon(
                           EntryMode.icon(widget.mode),
                           color: OriaTheme.blue,
@@ -228,7 +228,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                       Text(
                         'Nenhum lançamento em ${_simpleModeLabel(widget.mode).toLowerCase()} neste mês.',
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: OriaTheme.muted,
                           fontWeight: FontWeight.w700,
                         ),

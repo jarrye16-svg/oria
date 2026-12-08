@@ -327,8 +327,8 @@ class _Header extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2453D4), Color(0xFF102B6B)],
+        gradient: LinearGradient(
+          colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -432,7 +432,7 @@ class _MonthHistoryChart extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -444,7 +444,7 @@ class _MonthHistoryChart extends StatelessWidget {
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 4),
-          const Text(
+          Text(
             'Entradas e despesas previstas. Toque em um mês para ver os valores.',
             style: TextStyle(
               color: OriaTheme.muted,
@@ -488,7 +488,7 @@ class _MonthHistoryChart extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          const Row(
+          Row(
             children: [
               _Legend(color: OriaTheme.success, label: 'Entradas'),
               SizedBox(width: 12),
@@ -551,7 +551,7 @@ class _HistoryBar extends StatelessWidget {
           Container(
             width: 9,
             height: 9,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: OriaTheme.text,
               shape: BoxShape.circle,
             ),
@@ -597,7 +597,7 @@ class _MonthInvoiceCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -606,8 +606,8 @@ class _MonthInvoiceCard extends StatelessWidget {
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(18),
-            decoration: const BoxDecoration(
-              color: Color(0xFFEAF6FF),
+            decoration: BoxDecoration(
+              color: OriaTheme.infoSurface,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Row(
@@ -686,7 +686,7 @@ class _MonthInvoiceCard extends StatelessWidget {
             ),
             child: Text(
               'Saldo real considerando apenas o que já foi pago: ${money(realBalance)}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w700,
               ),
@@ -713,7 +713,7 @@ class _InvoiceLine extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w700,
               ),
@@ -774,7 +774,7 @@ class _ReportCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -785,7 +785,7 @@ class _ReportCard extends StatelessWidget {
           const Spacer(),
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: OriaTheme.muted,
               fontWeight: FontWeight.w800,
             ),
@@ -822,7 +822,7 @@ class _Breakdown extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -835,7 +835,7 @@ class _Breakdown extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (rows.isEmpty)
-            const Text(
+            Text(
               'Nada para mostrar neste mês.',
               style: TextStyle(
                 color: OriaTheme.muted,
@@ -859,7 +859,7 @@ class _Breakdown extends StatelessWidget {
                         ),
                         Text(
                           money(row.value),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w900,
                             color: OriaTheme.blueDark,
                           ),
@@ -896,14 +896,14 @@ class _NoticeCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7ED),
+        color: OriaTheme.warnSurface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFFED7AA)),
+        border: Border.all(color: OriaTheme.warnBorder),
       ),
       child: Text(
         text,
-        style: const TextStyle(
-          color: Color(0xFF9A3412),
+        style: TextStyle(
+          color: OriaTheme.warnText,
           fontWeight: FontWeight.w800,
         ),
       ),
@@ -929,7 +929,7 @@ class _Legend extends StatelessWidget {
         const SizedBox(width: 6),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: OriaTheme.muted,
             fontWeight: FontWeight.w700,
           ),

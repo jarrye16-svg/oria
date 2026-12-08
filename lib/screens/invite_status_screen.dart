@@ -32,7 +32,7 @@ class InviteStatusScreen extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: OriaTheme.surface,
                   borderRadius: BorderRadius.circular(30),
                   border: Border.all(color: OriaTheme.cardBorder),
                 ),
@@ -46,7 +46,7 @@ class InviteStatusScreen extends StatelessWidget {
                         color: OriaTheme.surfaceAlt,
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: const Icon(Icons.mark_email_unread_rounded, color: OriaTheme.blue, size: 34),
+                      child: Icon(Icons.mark_email_unread_rounded, color: OriaTheme.blue, size: 34),
                     ),
                     const SizedBox(height: 18),
                     Text(
@@ -58,7 +58,7 @@ class InviteStatusScreen extends StatelessWidget {
                     Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600, height: 1.4),
+                      style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600, height: 1.4),
                     ),
                     const SizedBox(height: 18),
                     ElevatedButton.icon(

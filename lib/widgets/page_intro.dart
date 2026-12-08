@@ -21,7 +21,7 @@ class PageIntro extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -34,7 +34,7 @@ class PageIntro extends StatelessWidget {
               children: [
                 Text(
                   eyebrow,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: OriaTheme.blue,
                     fontSize: 12,
                     fontWeight: FontWeight.w900,
@@ -44,7 +44,7 @@ class PageIntro extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: OriaTheme.text,
                     fontSize: 28,
                     fontWeight: FontWeight.w900,
@@ -55,7 +55,7 @@ class PageIntro extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: OriaTheme.muted,
                     fontWeight: FontWeight.w600,
                     height: 1.4,

@@ -44,8 +44,8 @@ class PublicShareScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2453D4), Color(0xFF102B6B)],
+                gradient: LinearGradient(
+                  colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -81,7 +81,7 @@ class PublicShareScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: OriaTheme.surface,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: OriaTheme.cardBorder),
               ),
@@ -93,7 +93,7 @@ class PublicShareScreen extends StatelessWidget {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Use este link para indicar o Oria para amigos ou familiares que vao criar uma conta separada.',
                     style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600, height: 1.35),
                   ),
@@ -107,7 +107,7 @@ class PublicShareScreen extends StatelessWidget {
                     ),
                     child: SelectableText(
                       publicLink,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: OriaTheme.blueDark,
                         fontWeight: FontWeight.w800,
                       ),
@@ -126,7 +126,7 @@ class PublicShareScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: OriaTheme.surface,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: OriaTheme.cardBorder),
               ),
@@ -193,7 +193,7 @@ class _InfoRow extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 text,
-                style: const TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600, height: 1.3),
+                style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600, height: 1.3),
               ),
             ],
           ),
