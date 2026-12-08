@@ -126,3 +126,61 @@ class _BravuniMarkPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _BravuniMarkPainter oldDelegate) => false;
 }
+
+/// Logo completo da Bravuni (símbolo, nome e "A coragem de criar.") sobre
+/// fundo preto, no mesmo visual da arte original.
+class BravuniBrandCard extends StatelessWidget {
+  final double width;
+
+  const BravuniBrandCard({super.key, this.width = 220});
+
+  @override
+  Widget build(BuildContext context) {
+    final w = width;
+    return Semantics(
+      label: 'Bravuni. A coragem de criar.',
+      excludeSemantics: true,
+      child: Container(
+        width: w,
+        padding: EdgeInsets.fromLTRB(w * 0.08, w * 0.06, w * 0.08, w * 0.07),
+        decoration: BoxDecoration(
+          color: const Color(0xFF111111),
+          borderRadius: BorderRadius.circular(w * 0.08),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: w * 0.42,
+              height: w * 0.42 * 116 / 166,
+              child: const CustomPaint(painter: _BravuniMarkPainter()),
+            ),
+            SizedBox(height: w * 0.04),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'BRAVUNI',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: w * 0.135,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: w * 0.016,
+                  height: 1.1,
+                ),
+              ),
+            ),
+            SizedBox(height: w * 0.025),
+            Text(
+              'A coragem de criar.',
+              style: TextStyle(
+                color: const Color(0xFFFF7900),
+                fontSize: w * 0.048,
+                letterSpacing: w * 0.006,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

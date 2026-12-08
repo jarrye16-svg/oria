@@ -13,4 +13,13 @@ void main() {
     expect(find.byType(BravuniMark), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('shows the full Bravuni logo card', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: Center(child: BravuniBrandCard()))),
+    );
+    expect(find.text('BRAVUNI'), findsOneWidget);
+    expect(find.text('A coragem de criar.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

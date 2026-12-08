@@ -285,8 +285,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               textAlign: TextAlign.center,
             ),
           ),
-          const SizedBox(height: 6),
-          const Center(child: BravuniSignature()),
+          const SizedBox(height: 18),
+          const Center(child: BravuniBrandCard(width: 200)),
+          const SizedBox(height: 8),
         ],
       ),
     );
