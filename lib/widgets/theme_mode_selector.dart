@@ -22,25 +22,27 @@ class ThemeModeSelector extends StatelessWidget {
       valueListenable: themeController,
       builder: (context, mode, _) {
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            Row(
               children: [
-                for (final (value, label, icon) in _options)
-                  ChoiceChip(
-                    avatar: Icon(icon, size: 18),
-                    label: Text(label),
-                    selected: mode == value,
-                    onSelected: (_) => themeController.select(value),
+                for (final (value, label, icon) in _options) ...[
+                  if (value != ThemeMode.light) const SizedBox(width: 8),
+                  Expanded(
+                    child: _ThemeOption(
+                      label: label,
+                      icon: icon,
+                      selected: mode == value,
+                      onTap: () => themeController.select(value),
+                    ),
                   ),
+                ],
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Text(
               mode == ThemeMode.system
-                  ? 'Segue o tema do celular ou do computador.'
+                  ? 'Segue o tema claro ou escuro do aparelho.'
                   : 'A troca vale na hora e fica salva neste aparelho.',
               style: TextStyle(
                 color: OriaTheme.muted,
@@ -52,6 +54,70 @@ class ThemeModeSelector extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+class _ThemeOption extends StatelessWidget {
+  const _ThemeOption({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = OriaTheme.blue;
+    final foreground = selected ? accent : OriaTheme.muted;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected
+            ? accent.withValues(alpha: OriaTheme.isDark ? 0.16 : 0.10)
+            : OriaTheme.surfaceAlt,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: selected ? accent : Colors.transparent,
+            width: 1.5,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 24, color: foreground),
+                const SizedBox(height: 6),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                      color: selected ? accent : OriaTheme.text,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
