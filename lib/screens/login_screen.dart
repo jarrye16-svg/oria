@@ -6,6 +6,7 @@ import '../app/theme.dart';
 import '../core/input_validation.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/bravuni_signature.dart';
 
 class LoginScreen extends StatefulWidget {
   final Future<void> Function() onLoggedIn;
@@ -376,6 +377,8 @@ class _LoginScreenState extends State<LoginScreen>
                               fontWeight: FontWeight.w700,
                             ),
                           ),
+                          const SizedBox(height: 10),
+                          const BravuniSignature(),
                         ],
                       ),
                     ),

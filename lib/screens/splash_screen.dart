@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/bravuni_signature.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -54,6 +55,13 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: OriaTheme.background,
+      bottomNavigationBar: const SafeArea(
+        minimum: EdgeInsets.only(bottom: 24),
+        child: Align(
+          heightFactor: 1,
+          child: BravuniSignature(fontSize: 13),
+        ),
+      ),
       body: Center(
         child: FadeTransition(
           opacity: _fade,
