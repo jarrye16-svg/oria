@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'platform/browser_theme_color.dart';
 import 'theme.dart';
 
 /// Guarda a escolha de tema (Claro, Escuro ou Automático) neste aparelho.
@@ -80,6 +81,7 @@ class _OriaThemeSyncState extends State<OriaThemeSync> {
       final firstBuild = _applied == null;
       _applied = brightness;
       OriaTheme.usePalette(brightness);
+      setBrowserThemeColor(OriaTheme.background);
       if (!firstBuild) _rebuildDescendants(context as Element);
     }
     return widget.child;
