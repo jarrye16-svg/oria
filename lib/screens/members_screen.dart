@@ -366,7 +366,7 @@ class _JoinCodeCard extends StatelessWidget {
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Gere um link temporário para a pessoa entrar direto nesta família. O link vale 15 minutos e só pode ser usado uma vez.',
             style: TextStyle(
               color: OriaTheme.muted,
@@ -384,7 +384,7 @@ class _JoinCodeCard extends StatelessWidget {
             ),
             child: Text(
               'Família: $houseName',
-              style: const TextStyle(
+              style: TextStyle(
                 color: OriaTheme.blueDark,
                 fontWeight: FontWeight.w900,
               ),
@@ -407,7 +407,7 @@ class _JoinCodeCard extends StatelessWidget {
               ),
               child: SelectableText(
                 joinLink ?? '',
-                style: const TextStyle(
+                style: TextStyle(
                   color: OriaTheme.blueDark,
                   fontWeight: FontWeight.w800,
                 ),
@@ -417,7 +417,7 @@ class _JoinCodeCard extends StatelessWidget {
             Center(
               child: Text(
                 'Válido por aproximadamente ${_expiresLabel(code!.expiresAt)} • uso único',
-                style: const TextStyle(
+                style: TextStyle(
                   color: OriaTheme.muted,
                   fontWeight: FontWeight.w700,
                 ),
@@ -430,7 +430,7 @@ class _JoinCodeCard extends StatelessWidget {
               label: const Text('Copiar link'),
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'A pessoa abre o link, entra/cria acesso e confirma a entrada nesta família.',
               style: TextStyle(
                 color: OriaTheme.muted,
@@ -470,7 +470,7 @@ class _InviteCard extends StatelessWidget {
           'Convite por link/e-mail',
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
         ),
-        subtitle: const Text(
+        subtitle: Text(
           'Opcional. Use se quiser travar o convite para um e-mail especifico.',
           style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600),
         ),
@@ -492,7 +492,7 @@ class _InviteCard extends StatelessWidget {
           ),
           if (lastInviteLink != null) ...[
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Envie este link para a pessoa. Ela precisa entrar/criar acesso com o mesmo e-mail informado no convite.',
               style: TextStyle(
                 color: OriaTheme.muted,
@@ -502,7 +502,7 @@ class _InviteCard extends StatelessWidget {
             const SizedBox(height: 8),
             SelectableText(
               lastInviteLink!,
-              style: const TextStyle(
+              style: TextStyle(
                 color: OriaTheme.blueDark,
                 fontWeight: FontWeight.w700,
               ),
@@ -547,7 +547,7 @@ class _MembersCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           if (members.isEmpty)
-            const Text(
+            Text(
               'Nenhum membro encontrado.',
               style: TextStyle(
                 color: OriaTheme.muted,
@@ -628,7 +628,7 @@ class _InvitesCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           if (active.isEmpty)
-            const Text(
+            Text(
               'Nenhum convite por link pendente.',
               style: TextStyle(
                 color: OriaTheme.muted,
@@ -704,7 +704,7 @@ class _NoticeCard extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   subtitle,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: OriaTheme.muted,
                     fontWeight: FontWeight.w600,
                     height: 1.4,
@@ -729,7 +729,7 @@ class _Card extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),

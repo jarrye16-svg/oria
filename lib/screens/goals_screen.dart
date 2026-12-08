@@ -174,10 +174,10 @@ class _GoalsScreenState extends State<GoalsScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(13),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: OriaTheme.surface,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: OriaTheme.cardBorder),
-                      boxShadow: const [
+                      boxShadow: [
                         BoxShadow(
                           color: OriaTheme.shadow,
                           blurRadius: 10,
@@ -198,7 +198,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                                 color: OriaTheme.surfaceAlt,
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: const OriaIcon(OriaGlyph.reserve,
+                              child: OriaIcon(OriaGlyph.reserve,
                                 color: OriaTheme.blue,
                               ),
                             ),
@@ -223,7 +223,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                                         : goal.ownerName,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: OriaTheme.muted,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -263,7 +263,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                                       size: 20,
                                     ),
                                     style: IconButton.styleFrom(
-                                      backgroundColor: const Color(0xFFFFEDEE),
+                                      backgroundColor: OriaTheme.dangerButton,
                                       foregroundColor: OriaTheme.danger,
                                     ),
                                   ),
@@ -275,7 +275,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                         const SizedBox(height: 8),
                         Text(
                           '${money(goal.currentAmount)} de ${money(goal.targetAmount)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: OriaTheme.muted,
                             fontWeight: FontWeight.w700,
                           ),
@@ -297,7 +297,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                const Text(
+                                Text(
                                   'Falta para concluir',
                                   style: TextStyle(
                                     color: OriaTheme.muted,
@@ -308,7 +308,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   money(goal.remaining),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 18,
                                     fontWeight: FontWeight.w900,
                                     color: OriaTheme.blueDark,
@@ -360,8 +360,8 @@ class _HeaderCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(13),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2453D4), Color(0xFF102B6B)],
+        gradient: LinearGradient(
+          colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -413,7 +413,7 @@ class _HeaderCard extends StatelessWidget {
             onPressed: onPressed,
             style: FilledButton.styleFrom(
               backgroundColor: Colors.white,
-              foregroundColor: OriaTheme.blueDark,
+              foregroundColor: OriaTheme.navy,
             ),
             icon: const Icon(Icons.add),
             label: Text(buttonLabel),
@@ -440,7 +440,7 @@ class _ErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -454,7 +454,7 @@ class _ErrorCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             message,
-            style: const TextStyle(
+            style: TextStyle(
               color: OriaTheme.muted,
               fontWeight: FontWeight.w600,
               height: 1.4,
@@ -492,7 +492,7 @@ class _EmptyCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -508,7 +508,7 @@ class _EmptyCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             message,
-            style: const TextStyle(
+            style: TextStyle(
               color: OriaTheme.muted,
               fontWeight: FontWeight.w600,
               height: 1.4,

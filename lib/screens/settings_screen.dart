@@ -8,6 +8,7 @@ import '../models/house.dart';
 import '../services/auth_service.dart';
 import '../services/entry_service.dart';
 import '../widgets/page_intro.dart';
+import '../widgets/theme_mode_selector.dart';
 import 'category_settings_screen.dart';
 import 'entry_backup_screen.dart';
 import 'members_screen.dart';
@@ -45,7 +46,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.event_repeat_rounded, color: OriaTheme.blue),
+        icon: Icon(Icons.event_repeat_rounded, color: OriaTheme.blue),
         title: Text('Preparar ${monthLabel(next)}?'),
         content: const Text(
           'O Oria vai copiar os lançamentos recorrentes que ainda faltam no próximo mês. Atualize o valor das faturas na aba Cartões. Compras e parcelas já lançadas para o próximo mês continuam na fatura.',
@@ -137,7 +138,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.logout_rounded, color: OriaTheme.blue),
+        icon: Icon(Icons.logout_rounded, color: OriaTheme.blue),
         title: const Text('Sair do Oria?'),
         content: const Text(
           'Você poderá entrar novamente com seu e-mail e senha. Os dados da casa continuarão salvos.',
@@ -174,6 +175,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 18),
           _HouseSummaryCard(house: widget.house, email: email),
           const SizedBox(height: 24),
+          const _SettingsSection(
+            title: 'Aparência',
+            subtitle: 'Escolha como o Oria aparece neste aparelho.',
+            children: [
+              Padding(
+                padding: EdgeInsets.all(14),
+                child: ThemeModeSelector(),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
           _SettingsSection(
             title: 'Casa e pessoas',
             subtitle: 'Alterne entre casas e gerencie o acesso compartilhado.',
@@ -289,13 +301,13 @@ class _HouseSummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [OriaTheme.blue, OriaTheme.blueDark],
+        gradient: LinearGradient(
+          colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(26),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(color: OriaTheme.shadow, blurRadius: 20, offset: Offset(0, 8)),
         ],
       ),
@@ -389,7 +401,7 @@ class _SettingsSection extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   color: OriaTheme.muted,
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -400,7 +412,7 @@ class _SettingsSection extends StatelessWidget {
         ),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: OriaTheme.surface,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(color: OriaTheme.cardBorder),
           ),
@@ -408,7 +420,7 @@ class _SettingsSection extends StatelessWidget {
             children: [
               for (var index = 0; index < children.length; index++) ...[
                 if (index > 0)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(left: 72),
                     child: Divider(height: 1, color: OriaTheme.cardBorder),
                   ),
@@ -477,7 +489,7 @@ class _SettingsTile extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: OriaTheme.muted,
                         fontWeight: FontWeight.w600,
                         fontSize: 12,
@@ -519,7 +531,7 @@ class _AccountCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -532,7 +544,7 @@ class _AccountCard extends StatelessWidget {
               color: OriaTheme.surfaceAlt,
               borderRadius: BorderRadius.circular(15),
             ),
-            child: const Icon(Icons.person_outline_rounded, color: OriaTheme.blue),
+            child: Icon(Icons.person_outline_rounded, color: OriaTheme.blue),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -548,7 +560,7 @@ class _AccountCard extends StatelessWidget {
                   email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: OriaTheme.muted,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,

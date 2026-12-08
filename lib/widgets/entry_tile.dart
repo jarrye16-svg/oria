@@ -166,9 +166,9 @@ class _EntryTileState extends State<EntryTile> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: _paid ? const Color(0xFFF0FDF4) : OriaTheme.soft,
+        color: _paid ? OriaTheme.paidSurface : OriaTheme.soft,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: _paid ? const Color(0xFFBBF7D0) : OriaTheme.cardBorder),
+        border: Border.all(color: _paid ? OriaTheme.successBorder : OriaTheme.cardBorder),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
@@ -198,7 +198,7 @@ class _EntryTileState extends State<EntryTile> {
                     const SizedBox(height: 4),
                     Text(
                       dateLabel(widget.entry.dueDate),
-                      style: const TextStyle(color: OriaTheme.muted, fontSize: 12, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: OriaTheme.muted, fontSize: 12, fontWeight: FontWeight.w600),
                     ),
                     if (notes != null && notes.isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -206,7 +206,7 @@ class _EntryTileState extends State<EntryTile> {
                         notes.split('\n').take(2).join(' • '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: OriaTheme.muted,
                           fontSize: 12,
                           height: 1.25,
@@ -246,9 +246,9 @@ class _EntryTileState extends State<EntryTile> {
               PopupMenuButton<String>(
                 enabled: !_saving,
                 tooltip: 'Acoes',
-                icon: const Icon(Icons.more_vert_rounded, color: OriaTheme.muted),
-                color: Colors.white,
-                surfaceTintColor: Colors.white,
+                icon: Icon(Icons.more_vert_rounded, color: OriaTheme.muted),
+                color: OriaTheme.surface,
+                surfaceTintColor: OriaTheme.surface,
                 onSelected: _openAction,
                 itemBuilder: (context) => [
                   const PopupMenuItem(
@@ -274,7 +274,7 @@ class _EntryTileState extends State<EntryTile> {
                     ),
                   ),
                   const PopupMenuDivider(),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'delete',
                     child: _ActionMenuItem(
                       icon: Icons.delete_outline_rounded,

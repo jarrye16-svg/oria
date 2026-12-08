@@ -91,7 +91,7 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
   Widget build(BuildContext context) {
     final paid = widget.paidOnly;
     final title = paid ? 'Pago no mês' : 'Saídas';
-    final accent = paid ? OriaTheme.success : const Color(0xff204ac6);
+    final accent = paid ? OriaTheme.success : OriaTheme.accentAlt;
     final expenses = _entries
         .where((entry) =>
             entry.countsInPlanned &&
@@ -116,7 +116,7 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
             children: [
               Text(
                 widget.house.name,
-                style: const TextStyle(
+                style: TextStyle(
                   color: OriaTheme.muted,
                   fontWeight: FontWeight.w700,
                 ),
@@ -132,7 +132,7 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
               Container(
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: OriaTheme.surface,
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: OriaTheme.cardBorder),
                 ),
@@ -144,8 +144,8 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
                         CircleAvatar(
                           radius: 24,
                           backgroundColor: paid
-                              ? const Color(0xFFE9FFF1)
-                              : const Color(0xffedf2ff),
+                              ? OriaTheme.successSoft
+                              : OriaTheme.blueSoft,
                           child: Icon(
                             paid
                                 ? Icons.verified_rounded
@@ -170,7 +170,7 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
                                 expenses.length == 1
                                     ? '1 despesa'
                                     : '${expenses.length} despesas',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: OriaTheme.muted,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -207,7 +207,7 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: OriaTheme.surface,
                     borderRadius: BorderRadius.circular(24),
                     border: Border.all(color: OriaTheme.cardBorder),
                   ),

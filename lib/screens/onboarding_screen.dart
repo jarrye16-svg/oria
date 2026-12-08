@@ -160,7 +160,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Escolha uma opção para organizar as finanças no Oria.',
                           style: TextStyle(
                             color: OriaTheme.muted,
@@ -204,7 +204,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               'Entrar em uma família',
                               style: TextStyle(fontWeight: FontWeight.w900),
                             ),
-                            subtitle: const Text(
+                            subtitle: Text(
                               'Use o link ou código que o administrador da família enviou. Cada pessoa entra com sua própria conta.',
                               style: TextStyle(
                                 color: OriaTheme.muted,
@@ -279,7 +279,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               'Criar minha casa',
                               style: TextStyle(fontWeight: FontWeight.w900),
                             ),
-                            subtitle: const Text(
+                            subtitle: Text(
                               'Para começar uma casa nova e convidar sua família depois.',
                               style: TextStyle(
                                 color: OriaTheme.muted,
@@ -311,7 +311,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           const SizedBox(height: 12),
                           Text(
                             _error!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: OriaTheme.danger,
                               fontWeight: FontWeight.w700,
                             ),
@@ -364,10 +364,10 @@ class _Card extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: OriaTheme.cardBorder),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
             color: OriaTheme.shadow,
             blurRadius: 28,

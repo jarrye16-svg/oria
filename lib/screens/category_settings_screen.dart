@@ -164,7 +164,7 @@ class _Section extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(28),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -179,7 +179,7 @@ class _Section extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           if (children.isEmpty)
-            const Text('Nenhuma categoria criada.', style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600))
+            Text('Nenhuma categoria criada.', style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600))
           else
             ...children,
         ],

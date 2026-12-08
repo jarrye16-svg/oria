@@ -229,7 +229,7 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
               statusColor: invoice.settled
                   ? OriaTheme.success
                   : invoice.partial
-                      ? const Color(0xff93510d)
+                      ? OriaTheme.partialText
                       : OriaTheme.blueDark,
               dueLabel: dueLabel,
               total: invoice.totalCents / 100,
@@ -317,13 +317,13 @@ class _InvoiceHero extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2453D4), Color(0xFF102B6B)],
+        gradient: LinearGradient(
+          colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
             color: OriaTheme.shadow,
             blurRadius: 14,
@@ -427,7 +427,7 @@ class _InvoiceSummary extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -468,7 +468,7 @@ class _InvoiceSummary extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Lançamentos pagos: $paidCount de $totalCount',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: OriaTheme.muted,
                     fontWeight: FontWeight.w700,
                   ),
@@ -476,7 +476,7 @@ class _InvoiceSummary extends StatelessWidget {
               ),
               Text(
                 '${(progress * 100).round()}%',
-                style: const TextStyle(
+                style: TextStyle(
                   color: OriaTheme.blueDark,
                   fontWeight: FontWeight.w900,
                 ),
@@ -513,7 +513,7 @@ class _SummaryMini extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: OriaTheme.muted,
               fontWeight: FontWeight.w800,
               fontSize: 12,
@@ -556,7 +556,7 @@ class _InvoiceItemsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -603,10 +603,10 @@ class _InvoiceEntryTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: paid ? const Color(0xFFE9FFF1) : OriaTheme.surfaceAlt,
+        color: paid ? OriaTheme.successSoft : OriaTheme.surfaceAlt,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: paid ? const Color(0xFFBBF7D0) : OriaTheme.cardBorder,
+          color: paid ? OriaTheme.successBorder : OriaTheme.cardBorder,
         ),
       ),
       child: Row(
@@ -637,7 +637,7 @@ class _InvoiceEntryTile extends StatelessWidget {
                     entry.status == 'partial'
                         ? 'Parcial · valor total'
                         : dateLabel(entry.dueDate),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: OriaTheme.muted,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
@@ -650,7 +650,7 @@ class _InvoiceEntryTile extends StatelessWidget {
           const SizedBox(width: 8),
           Text(
             money(entry.amount),
-            style: const TextStyle(
+            style: TextStyle(
               color: OriaTheme.blueDark,
               fontWeight: FontWeight.w900,
             ),
@@ -669,11 +669,11 @@ class _EmptyInvoice extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
-      child: const Column(
+      child: Column(
         children: [
           OriaIcon(OriaGlyph.bill, color: OriaTheme.blue, size: 34),
           SizedBox(height: 10),

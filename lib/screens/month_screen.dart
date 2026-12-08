@@ -114,7 +114,7 @@ class _GroupSection extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: OriaTheme.surface,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: OriaTheme.cardBorder),
         ),
@@ -131,14 +131,14 @@ class _GroupSection extends StatelessWidget {
                 ),
                 Text(
                   money(total),
-                  style: const TextStyle(fontWeight: FontWeight.w900, color: OriaTheme.blueDark),
+                  style: TextStyle(fontWeight: FontWeight.w900, color: OriaTheme.blueDark),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
               '${entries.length} lançamento(s) no grupo',
-              style: const TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600),
+              style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
             ...entries.map(
@@ -166,13 +166,13 @@ class _ErrorCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF1F2),
+        color: OriaTheme.errorSurface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFFDA4AF)),
+        border: Border.all(color: OriaTheme.errorBorder),
       ),
       child: Text(
         message,
-        style: const TextStyle(color: OriaTheme.danger, fontWeight: FontWeight.w700),
+        style: TextStyle(color: OriaTheme.danger, fontWeight: FontWeight.w700),
       ),
     );
   }
@@ -187,11 +187,11 @@ class _EmptyMonth extends StatelessWidget {
       margin: const EdgeInsets.only(top: 18),
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
-      child: const Text(
+      child: Text(
         'Esse mês ainda está vazio. Adicione lançamentos pelo botão + e acompanhe tudo por aqui.',
         textAlign: TextAlign.center,
         style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600, height: 1.4),

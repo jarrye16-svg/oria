@@ -102,7 +102,7 @@ class _InviteJoinScreenState extends State<InviteJoinScreen> {
               child: Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: OriaTheme.surface,
                   borderRadius: BorderRadius.circular(30),
                   border: Border.all(color: OriaTheme.cardBorder),
                 ),
@@ -116,7 +116,7 @@ class _InviteJoinScreenState extends State<InviteJoinScreen> {
                         color: OriaTheme.surfaceAlt,
                         borderRadius: BorderRadius.circular(26),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.family_restroom_rounded,
                         color: OriaTheme.blue,
                         size: 36,
@@ -140,7 +140,7 @@ class _InviteJoinScreenState extends State<InviteJoinScreen> {
                     else if (preview != null) ...[
                       Text(
                         'Você foi convidado para ingressar no grupo:',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: OriaTheme.muted,
                           fontWeight: FontWeight.w700,
                         ),
@@ -149,7 +149,7 @@ class _InviteJoinScreenState extends State<InviteJoinScreen> {
                       const SizedBox(height: 8),
                       Text(
                         preview.houseName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                           color: OriaTheme.blueDark,
@@ -218,7 +218,7 @@ class _InfoLine extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w700,
               ),
@@ -248,12 +248,12 @@ class _WarningBox extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFE4E6),
+        color: OriaTheme.errorSoft,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           color: OriaTheme.danger,
           fontWeight: FontWeight.w800,
         ),

@@ -39,7 +39,7 @@ class HouseSelectionScreen extends StatelessWidget {
                       color: OriaTheme.surface,
                       borderRadius: BorderRadius.circular(28),
                       border: Border.all(color: OriaTheme.cardBorder),
-                      boxShadow: const [
+                      boxShadow: [
                         BoxShadow(
                           color: OriaTheme.shadow,
                           blurRadius: 22,
@@ -56,7 +56,7 @@ class HouseSelectionScreen extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.w900),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Sua conta pode acessar sua casa pessoal e as famílias que compartilharam acesso com você. Cada casa mantém seus dados separados.',
                           style: TextStyle(
                             color: OriaTheme.muted,
@@ -131,7 +131,7 @@ class _HouseChoiceCard extends StatelessWidget {
                   color: OriaTheme.surface,
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: const Icon(Icons.home_rounded, color: OriaTheme.blue),
+                child: Icon(Icons.home_rounded, color: OriaTheme.blue),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -140,7 +140,7 @@ class _HouseChoiceCard extends StatelessWidget {
                   children: [
                     Text(
                       house.name,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: OriaTheme.text,
                         fontWeight: FontWeight.w800,
                         fontSize: 16,
@@ -149,7 +149,7 @@ class _HouseChoiceCard extends StatelessWidget {
                     const SizedBox(height: 3),
                     Text(
                       role,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: OriaTheme.muted,
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
@@ -165,10 +165,10 @@ class _HouseChoiceCard extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: OriaTheme.surface,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Atual',
                     style: TextStyle(
                       color: OriaTheme.blue,
@@ -178,7 +178,7 @@ class _HouseChoiceCard extends StatelessWidget {
                   ),
                 )
               else
-                const Icon(Icons.chevron_right_rounded, color: OriaTheme.muted),
+                Icon(Icons.chevron_right_rounded, color: OriaTheme.muted),
             ],
           ),
         ),

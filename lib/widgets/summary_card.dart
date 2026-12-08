@@ -47,16 +47,16 @@ class SummaryCard extends StatelessWidget {
         return Container(
           decoration: BoxDecoration(
             gradient: highlight
-                ? const LinearGradient(
-                    colors: [OriaTheme.blue, OriaTheme.blueDark],
+                ? LinearGradient(
+                    colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   )
                 : null,
-            color: highlight ? null : Colors.white,
+            color: highlight ? null : OriaTheme.surface,
             borderRadius: BorderRadius.circular(28),
             border: highlight ? null : Border.all(color: OriaTheme.cardBorder),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
                 color: OriaTheme.shadow,
                 blurRadius: 24,

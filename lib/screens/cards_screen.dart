@@ -244,14 +244,14 @@ class _CardsHeader extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                const Text('Cartões',
+                Text('Cartões',
                     style: TextStyle(
                         color: OriaTheme.text,
                         fontSize: 28,
                         fontWeight: FontWeight.w900)),
                 Text(monthLabel(month),
                     style:
-                        const TextStyle(color: OriaTheme.muted, fontSize: 16)),
+                        TextStyle(color: OriaTheme.muted, fontSize: 16)),
               ])),
           IconButton.filled(
               onPressed: onNew,
@@ -314,15 +314,15 @@ class InvoiceTile extends StatelessWidget {
     final color = invoice.settled
         ? OriaTheme.success
         : invoice.partial
-            ? const Color(0xff93510d)
+            ? OriaTheme.partialText
             : OriaTheme.text;
 
     return Material(
-      color: Colors.white,
+      color: OriaTheme.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
-          side: const BorderSide(color: OriaTheme.cardBorder)),
+          side: BorderSide(color: OriaTheme.cardBorder)),
       child: InkWell(
           onTap: onOpenInvoiceDetails,
           child: Padding(
@@ -339,7 +339,7 @@ class InvoiceTile extends StatelessWidget {
                       Text(_cleanCardName(card.name, card.ownerName),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w800,
                               color: OriaTheme.text)),
@@ -349,7 +349,7 @@ class InvoiceTile extends StatelessWidget {
                               : card.ownerName.trim(),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: OriaTheme.muted)),
+                          style: TextStyle(color: OriaTheme.muted)),
                     ])),
                 PopupMenuButton<String>(
                     tooltip: 'Opções do cartão',
@@ -362,7 +362,7 @@ class InvoiceTile extends StatelessWidget {
               ]),
               const Divider(height: 18),
               if (open)
-                const Text('Falta pagar',
+                Text('Falta pagar',
                     style: TextStyle(color: OriaTheme.muted)),
               Wrap(
                   spacing: 16,
@@ -376,7 +376,7 @@ class InvoiceTile extends StatelessWidget {
                             color: color)),
                     if (!invoice.settled && invoice.count > 0)
                       Text(invoice.dueLabel,
-                          style: const TextStyle(
+                          style: TextStyle(
                               fontSize: 13, color: OriaTheme.blueDark)),
                   ]),
               const SizedBox(height: 4),
@@ -386,9 +386,9 @@ class InvoiceTile extends StatelessWidget {
                         invoice.count == 0
                             ? 'Abrir fatura'
                             : 'Total da fatura: ${money(invoice.totalCents / 100)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                             color: OriaTheme.muted, fontSize: 13))),
-                const Icon(Icons.chevron_right_rounded,
+                Icon(Icons.chevron_right_rounded,
                     color: OriaTheme.muted,
                     size: 20,
                     semanticLabel: 'Ver fatura'),
@@ -409,21 +409,21 @@ class _EmptyCards extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const OriaIcon(OriaGlyph.cards, color: OriaTheme.blue, size: 30),
+          OriaIcon(OriaGlyph.cards, color: OriaTheme.blue, size: 30),
           const SizedBox(height: 14),
           const Text(
             'Nenhum cartão cadastrado',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Cadastre o primeiro cartão para lançar faturas e acompanhar os valores do mês.',
             style: TextStyle(
                 color: OriaTheme.muted,
@@ -458,7 +458,7 @@ class _ErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
@@ -470,7 +470,7 @@ class _ErrorCard extends StatelessWidget {
                   const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
           Text(message,
-              style: const TextStyle(
+              style: TextStyle(
                   color: OriaTheme.muted,
                   fontWeight: FontWeight.w600,
                   height: 1.4)),

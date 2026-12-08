@@ -367,7 +367,7 @@ class _LoginScreenState extends State<LoginScreen>
                           const SizedBox(height: 28),
                           _LoginCard(state: this),
                           const SizedBox(height: 16),
-                          const Text(
+                          Text(
                             'Sua casa, seu mês, seu controle.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
@@ -400,10 +400,10 @@ class _LoginCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: OriaTheme.surface,
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: OriaTheme.cardBorder),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
             color: OriaTheme.shadow,
             blurRadius: 28,
@@ -420,7 +420,7 @@ class _LoginCard extends StatelessWidget {
               state._recoveryCodeSent
                   ? 'Confira seu e-mail'
                   : (state._creating ? 'Criar acesso' : 'Entrar'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w900,
                 color: OriaTheme.text,
@@ -434,7 +434,7 @@ class _LoginCard extends StatelessWidget {
                   : (state.widget.inviteMode
                         ? 'Você recebeu um convite. Se já usou o Oria, entre com sua senha. Se for novo, crie o acesso.'
                         : 'Acesse o controle financeiro da casa.'),
-              style: const TextStyle(
+              style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w600,
               ),
@@ -447,7 +447,7 @@ class _LoginCard extends StatelessWidget {
                   color: OriaTheme.surfaceAlt,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.group_add_rounded, color: OriaTheme.blue),
                     SizedBox(width: 10),
@@ -556,7 +556,7 @@ class _LoginCard extends StatelessWidget {
                 state.widget.inviteMode &&
                 !state._creating) ...[
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Dica: se aparecer que o e-mail já existe, não crie outro. Entre com a senha antiga ou redefina a senha.',
                 style: TextStyle(
                   color: OriaTheme.muted,
@@ -630,7 +630,7 @@ class _MessageBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bg = success ? const Color(0xFFDCFCE7) : const Color(0xFFFFE4E6);
+    final bg = success ? OriaTheme.successBanner : OriaTheme.errorSoft;
     final fg = success ? OriaTheme.success : OriaTheme.danger;
 
     return Container(
