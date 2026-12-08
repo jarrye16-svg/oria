@@ -7,6 +7,7 @@ import '../models/entry_group.dart';
 import '../models/house.dart';
 import '../services/auth_service.dart';
 import '../services/entry_service.dart';
+import '../widgets/bravuni_signature.dart';
 import '../widgets/page_intro.dart';
 import '../widgets/theme_mode_selector.dart';
 import 'category_settings_screen.dart';
@@ -284,6 +285,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
               textAlign: TextAlign.center,
             ),
           ),
+          const SizedBox(height: 18),
+          const Center(child: BravuniBrandCard(width: 200)),
+          const SizedBox(height: 8),
         ],
       ),
     );
