@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -49,6 +49,21 @@ jobs:
             --base-href "/${{ github.event.repository.name }}/" \
             --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
             --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+
+      - name: Publicar pacote para o servidor do celular
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd build/web && zip -qr "$RUNNER_TEMP/oria-web.zip" .)
+          echo "${{ github.sha }}" > "$RUNNER_TEMP/oria-web-versao.txt"
+          if ! gh release view web-latest >/dev/null 2>&1; then
+            gh release create web-latest --title "Oria Web (última versão)" \
+              --notes "Pacote da versão web do Oria, atualizado a cada publicação na main. Usado pelo servidor do celular (oria.bravuni.dev)." \
+              --prerelease --target "${{ github.sha }}"
+          fi
+          gh release upload web-latest "$RUNNER_TEMP/oria-web.zip" "$RUNNER_TEMP/oria-web-versao.txt" --clobber
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
