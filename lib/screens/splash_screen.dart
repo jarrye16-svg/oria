@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 import '../widgets/app_logo.dart';
-import '../widgets/bravuni_signature.dart';
+import '../widgets/parlavinci_signature.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -59,7 +59,7 @@ class _SplashScreenState extends State<SplashScreen>
         minimum: EdgeInsets.only(bottom: 24),
         child: Align(
           heightFactor: 1,
-          child: BravuniSignature(fontSize: 13),
+          child: ParlavinciSignature(fontSize: 13),
         ),
       ),
       body: Center(

@@ -28,6 +28,9 @@ flutter:
 
   assets:
     - assets/images/oria_logo.png
+    - assets/images/parlavinci_logo_escura.png
+    - assets/images/parlavinci_logo_clara.png
+    - assets/images/google_g.png
 
   fonts:
     - family: OriaSans
