@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 /// No app instalado (Android/iOS) não existe uma URL de página, então links
 /// de convite, de entrada na casa e de redefinição de senha apontam para a
 /// versão web, que funciona em qualquer celular.
-const String kOriaPublicWebUrl = 'https://jarrye16-svg.github.io/oria/';
+const String kOriaPublicWebUrl = 'https://oria.bravuni.dev/oria/';
 
 /// Base usada para montar links compartilháveis.
 ///
@@ -22,5 +22,6 @@ Uri appBaseUri() {
 bool isOriaLink(Uri uri) {
   final origin = uri.origin;
   return origin == appBaseUri().origin ||
-      origin == Uri.parse(kOriaPublicWebUrl).origin;
+      origin == Uri.parse(kOriaPublicWebUrl).origin ||
+      origin == 'https://jarrye16-svg.github.io';
 }
