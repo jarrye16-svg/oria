@@ -74,6 +74,7 @@ e cadastre cada item da tabela:
 | `ANDROID_KEY_PASSWORD` | Opcional. Só se você usou uma senha diferente para a chave |
 | `FIREBASE_ANDROID_APP_ID` | O ID do app do passo 2.3 |
 | `FIREBASE_SERVICE_ACCOUNT` | O JSON inteiro do passo 2.5 |
+| `GOOGLE_WEB_CLIENT_ID` | Opcional. Ativa o login com Google no app; veja `docs/LOGIN_GOOGLE.md` |
 
 ## 4. Gerar e enviar uma versão
 

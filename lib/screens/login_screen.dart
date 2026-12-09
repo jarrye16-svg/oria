@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../app/theme.dart';
@@ -91,6 +92,39 @@ class _LoginScreenState extends State<LoginScreen>
       path: path,
       queryParameters: const {'reset': '1'},
     ).toString();
+  }
+
+  Future<void> _signInWithGoogle() async {
+    if (_loading) return;
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _loading = true;
+      _message = null;
+      _successMessage = false;
+    });
+
+    try {
+      final signedIn = await _auth.signInWithGoogle();
+      if (signedIn) await widget.onLoggedIn();
+    } on GoogleSignInException catch (error) {
+      if (!mounted) return;
+      if (error.code != GoogleSignInExceptionCode.canceled) {
+        setState(() {
+          _successMessage = false;
+          _message = 'Não foi possível entrar com o Google. Tente de novo.';
+        });
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _successMessage = false;
+        _message = _friendlyError(error);
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   Future<void> _submit() async {
@@ -584,6 +618,11 @@ class _LoginCard extends StatelessWidget {
                         ),
                       )
                     : Text(state._creating ? 'Criar acesso' : 'Entrar'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: state._loading ? null : state._signInWithGoogle,
+                child: const Text('Continuar com Google'),
               ),
               const SizedBox(height: 10),
               TextButton(
