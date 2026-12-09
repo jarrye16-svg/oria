@@ -7,7 +7,7 @@ import '../app/theme.dart';
 import '../core/input_validation.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_logo.dart';
-import '../widgets/bravuni_signature.dart';
+import '../widgets/parlavinci_signature.dart';
 import '../core/app_links.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -413,7 +413,7 @@ class _LoginScreenState extends State<LoginScreen>
                             ),
                           ),
                           const SizedBox(height: 10),
-                          const BravuniSignature(),
+                          const ParlavinciSignature(),
                         ],
                       ),
                     ),
