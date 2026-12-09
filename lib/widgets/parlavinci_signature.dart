@@ -75,7 +75,7 @@ class ParlavinciBrandCard extends StatelessWidget {
         width: w,
         padding: EdgeInsets.fromLTRB(w * 0.1, w * 0.09, w * 0.1, w * 0.08),
         decoration: BoxDecoration(
-          color: const Color(0xFF0A0A0B),
+          color: const Color(0xFF08130E),
           borderRadius: BorderRadius.circular(w * 0.08),
         ),
         child: Column(
