@@ -1,0 +1,144 @@
+name: Android beta (Firebase App Distribution)
+
+# Gera o APK do Oria para Android e envia aos testadores pelo Firebase App Distribution.
+# Rode manualmente em Actions > "Android beta" > Run workflow.
+# Passo a passo dos segredos: docs/ANDROID_FIREBASE_BETA.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      notas:
+        description: "O que mudou nesta versão (aparece para os testadores)"
+        required: false
+        default: "Nova versão de teste do Oria."
+      grupo:
+        description: "Grupo de testadores no Firebase"
+        required: false
+        default: "beta"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: "oria-android-beta"
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_PACKAGE_ORG: dev.bravuni
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Conferir segredos
+        shell: bash
+        env:
+          S1: ${{ secrets.SUPABASE_URL }}
+          S2: ${{ secrets.SUPABASE_ANON_KEY }}
+          S3: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          S4: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          S5: ${{ secrets.ANDROID_KEY_ALIAS }}
+          S6: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          S7: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          missing=""
+          [ -z "$S1" ] && missing="$missing SUPABASE_URL"
+          [ -z "$S2" ] && missing="$missing SUPABASE_ANON_KEY"
+          [ -z "$S3" ] && missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -z "$S4" ] && missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -z "$S5" ] && missing="$missing ANDROID_KEY_ALIAS"
+          [ -z "$S6" ] && missing="$missing FIREBASE_ANDROID_APP_ID"
+          [ -z "$S7" ] && missing="$missing FIREBASE_SERVICE_ACCOUNT"
+          if [ -n "$missing" ]; then
+            echo "::error::Faltam segredos no repositório:$missing (veja docs/ANDROID_FIREBASE_BETA.md)"
+            exit 1
+          fi
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          cache: true
+
+      - name: Criar projeto Android (se ainda não existir)
+        shell: bash
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms=android --org "$ANDROID_PACKAGE_ORG" --project-name oria "$RUNNER_TEMP/oria_android"
+            cp -r "$RUNNER_TEMP/oria_android/android" ./android
+          fi
+
+      - name: Ajustar nome, ícone e permissão de internet
+        shell: bash
+        run: |
+          manifest=android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="oria"/android:label="Oria"/' "$manifest"
+          if ! grep -q 'android.permission.INTERNET' "$manifest"; then
+            sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' "$manifest"
+          fi
+          cp -r tool/android/res/. android/app/src/main/res/
+          grep -n 'label\|INTERNET' "$manifest"
+
+      - name: Dependências
+        run: flutter pub get
+
+      - name: Testes
+        shell: bash
+        run: |
+          dart test/core_regression.dart
+          flutter test
+
+      - name: Gerar APK
+        shell: bash
+        run: |
+          flutter build apk --release \
+            --build-number=${{ github.run_number }} \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+
+      - name: Assinar APK
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/oria.jks"
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          kp=KS_PASS
+          [ -n "$KEY_PASS" ] && kp=KEY_PASS
+          "$bt/apksigner" sign \
+            --ks "$RUNNER_TEMP/oria.jks" \
+            --ks-pass env:KS_PASS \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass "env:$kp" \
+            --out "$RUNNER_TEMP/Oria-beta.apk" \
+            build/app/outputs/flutter-apk/app-release.apk
+          "$bt/apksigner" verify --print-certs "$RUNNER_TEMP/Oria-beta.apk" | head -3
+          rm -f "$RUNNER_TEMP/oria.jks"
+
+      - name: Guardar APK nesta execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: Oria-beta-${{ github.run_number }}
+          path: ${{ runner.temp }}/Oria-beta.apk
+          retention-days: 14
+
+      - name: Enviar ao Firebase App Distribution
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          groups: ${{ inputs.grupo }}
+          releaseNotes: ${{ inputs.notas }}
+          file: ${{ runner.temp }}/Oria-beta.apk

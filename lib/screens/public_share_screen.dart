@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app/theme.dart';
+import '../core/app_links.dart';
 
 class PublicShareScreen extends StatelessWidget {
   const PublicShareScreen({super.key});
 
   static String get publicLink {
-    final base = Uri.base;
-    if (base.scheme != 'http' && base.scheme != 'https') {
-      return 'https://jarrye16-svg.github.io/oria/';
-    }
+    final base = appBaseUri();
     final path = base.path.endsWith('/') ? base.path : '${base.path}/';
     return base.origin + path;
   }

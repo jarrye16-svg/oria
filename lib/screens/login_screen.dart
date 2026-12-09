@@ -7,6 +7,7 @@ import '../core/input_validation.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/bravuni_signature.dart';
+import '../core/app_links.dart';
 
 class LoginScreen extends StatefulWidget {
   final Future<void> Function() onLoggedIn;
@@ -78,7 +79,7 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   String _passwordResetRedirectUrl() {
-    final base = Uri.base;
+    final base = appBaseUri();
     var path = base.path;
 
     if (path.isEmpty) path = '/';

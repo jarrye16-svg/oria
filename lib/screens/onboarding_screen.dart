@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../widgets/app_logo.dart';
 import 'join_link_screen.dart';
 import 'invite_join_screen.dart';
+import '../core/app_links.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final Future<void> Function() onCreated;
@@ -45,7 +46,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final invite = uri?.queryParameters['invite'];
     if (uri == null ||
         (uri.scheme != 'https' && uri.scheme != 'http') ||
-        uri.origin != Uri.base.origin ||
+        !isOriaLink(uri) ||
         (join?.isNotEmpty != true && invite?.isNotEmpty != true)) {
       setState(() => _error = 'Cole um link de convite válido do Oria.');
       return;
