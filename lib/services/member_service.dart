@@ -1,6 +1,7 @@
 import '../core/friendly_error.dart';
 import '../models/house_member_info.dart';
 import 'supabase_service.dart';
+import '../core/app_links.dart';
 
 String _friendlySupabaseError(Object error) => friendlyError(error);
 
@@ -153,7 +154,7 @@ class MemberService {
   }
 
   String buildJoinLink(String token) {
-    final base = Uri.base;
+    final base = appBaseUri();
     var path = base.path;
 
     if (path.isEmpty) path = '/';
@@ -169,7 +170,7 @@ class MemberService {
   }
 
   String buildInviteLink(String token) {
-    final base = Uri.base;
+    final base = appBaseUri();
     var path = base.path;
 
     if (path.isEmpty) path = '/';
