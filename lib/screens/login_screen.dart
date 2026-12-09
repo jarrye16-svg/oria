@@ -620,11 +620,6 @@ class _LoginCard extends StatelessWidget {
                     : Text(state._creating ? 'Criar acesso' : 'Entrar'),
               ),
               const SizedBox(height: 10),
-              OutlinedButton(
-                onPressed: state._loading ? null : state._signInWithGoogle,
-                child: const Text('Continuar com Google'),
-              ),
-              const SizedBox(height: 10),
               TextButton(
                 onPressed: state._loading
                     ? null
@@ -650,6 +645,11 @@ class _LoginCard extends StatelessWidget {
                         : 'Esqueci minha senha',
                   ),
                 ),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                onPressed: state._loading ? null : state._signInWithGoogle,
+                child: const Text('Continuar com Google'),
+              ),
             ],
             if (state._message != null) ...[
               const SizedBox(height: 12),
