@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/browser_chrome.dart';
+
 /// Cores do Oria para um tema (claro ou escuro).
 ///
 /// O tema claro guarda exatamente as cores que o app já usava. O escuro tem
@@ -188,6 +190,7 @@ class OriaTheme {
   static void usePalette(Brightness brightness) {
     _palette =
         brightness == Brightness.dark ? OriaPalette.dark : OriaPalette.light;
+    syncBrowserChrome(_palette.background.toARGB32());
   }
 
   /// Azul-marinho fixo, para texto sobre fundo branco nos dois temas.
