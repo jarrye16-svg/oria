@@ -7,6 +7,7 @@ import '../app/theme.dart';
 import '../core/input_validation.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/google_sign_in_button.dart';
 import '../widgets/parlavinci_signature.dart';
 import '../core/app_links.dart';
 
@@ -645,10 +646,27 @@ class _LoginCard extends StatelessWidget {
                         : 'Esqueci minha senha',
                   ),
                 ),
-              const SizedBox(height: 8),
-              OutlinedButton(
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(child: Divider(color: OriaTheme.muted.withValues(alpha: 0.3))),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Text(
+                      'ou',
+                      style: TextStyle(
+                        color: OriaTheme.muted,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Expanded(child: Divider(color: OriaTheme.muted.withValues(alpha: 0.3))),
+                ],
+              ),
+              const SizedBox(height: 12),
+              GoogleSignInButton(
                 onPressed: state._loading ? null : state._signInWithGoogle,
-                child: const Text('Continuar com Google'),
               ),
             ],
             if (state._message != null) ...[

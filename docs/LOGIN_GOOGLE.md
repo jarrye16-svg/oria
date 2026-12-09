@@ -82,7 +82,7 @@ app Android. A versão web não precisa dele.
 
 ## Como funciona
 
-**Na web**, o botão "Continuar com Google" leva para a página do Google e
+**Na web**, o botão "Continuar com o Google" leva para a página do Google e
 volta para o Oria já logado.
 
 **No app Android**, o botão abre o seletor de contas do próprio celular. Não
