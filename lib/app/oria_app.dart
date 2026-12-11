@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../screens/auth_gate.dart';
 import 'theme.dart';
@@ -19,6 +20,11 @@ class OriaApp extends StatelessWidget {
           darkTheme: OriaTheme.dark(),
           themeMode: mode,
           themeAnimationDuration: Duration.zero,
+          // Calendário, relógio e botões padrão (Cancelar/OK, Selecionar
+          // data...) em português, como o resto do app.
+          locale: const Locale('pt', 'BR'),
+          supportedLocales: const [Locale('pt', 'BR')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           builder: (context, child) =>
               OriaThemeSync(child: child ?? const SizedBox.shrink()),
           home: const AuthGate(),

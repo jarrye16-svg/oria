@@ -182,16 +182,77 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
+  /// Pede o e-mail numa janela própria quando o campo da tela está vazio ou
+  /// inválido, em vez de só mostrar um erro.
+  Future<String?> _askRecoveryEmail() async {
+    final controller = TextEditingController(text: _emailController.text.trim());
+    final formKey = GlobalKey<FormState>();
+    final email = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Recuperar senha'),
+        content: Form(
+          key: formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Informe o e-mail da sua conta. Enviaremos um código para criar uma nova senha.',
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: TextInputType.emailAddress,
+                autofillHints: const [AutofillHints.email],
+                textInputAction: TextInputAction.send,
+                decoration: const InputDecoration(
+                  labelText: 'E-mail',
+                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                ),
+                validator: (value) => validEmail((value ?? '').trim())
+                    ? null
+                    : 'Informe um e-mail válido.',
+                onFieldSubmitted: (_) {
+                  if (formKey.currentState!.validate()) {
+                    Navigator.of(context).pop(controller.text.trim());
+                  }
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (formKey.currentState!.validate()) {
+                Navigator.of(context).pop(controller.text.trim());
+              }
+            },
+            child: const Text('Enviar código'),
+          ),
+        ],
+      ),
+    );
+    // A janela ainda usa o controller durante a animação de saída.
+    Future<void>.delayed(const Duration(milliseconds: 500), controller.dispose);
+    return email;
+  }
+
   Future<void> _resetPassword() async {
     if (_loading) return;
-    final email = _emailController.text.trim();
+    var email = _emailController.text.trim();
 
     if (!validEmail(email)) {
-      setState(() {
-        _successMessage = false;
-        _message = 'Informe o e-mail primeiro.';
-      });
-      return;
+      final typed = await _askRecoveryEmail();
+      if (typed == null || !mounted) return;
+      email = typed;
+      _emailController.text = typed;
     }
 
     setState(() {

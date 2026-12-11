@@ -44,44 +44,50 @@ class ModeEntriesScreen extends StatefulWidget {
 class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
   final _entryService = EntryService();
 
+  // Esta tela é uma rota própria: a tela principal não a reconstrói quando
+  // troca de mês. Por isso ela guarda o mês exibido e o sincroniza com a
+  // tela principal (que é quem abre o formulário de "Nova ...").
+  late DateTime _month;
   late List<Entry> _entries;
   bool _loading = false;
 
   @override
   void initState() {
     super.initState();
+    _month = widget.month;
     _entries = List<Entry>.from(widget.entries);
   }
 
-  @override
-  void didUpdateWidget(covariant ModeEntriesScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    if (oldWidget.entries != widget.entries) {
-      _entries = List<Entry>.from(widget.entries);
-    }
-  }
-
-  Future<void> _reloadLocal() async {
+  Future<void> _reloadLocal([int delta = 0]) async {
+    if (!mounted || (_loading && delta != 0)) return;
+    final target = DateTime(_month.year, _month.month + delta);
     setState(() => _loading = true);
 
     try {
       final latest = await _entryService.getEntries(
         houseId: widget.house.id,
-        month: widget.month,
+        month: target,
       );
 
       if (!mounted) return;
 
       setState(() {
         _entries = latest;
+        _month = target;
         _loading = false;
       });
 
-      await widget.onRefresh();
+      if (delta < 0) widget.onPreviousMonth();
+      if (delta > 0) widget.onNextMonth();
+      if (delta == 0) await widget.onRefresh();
     } catch (_) {
       if (!mounted) return;
       setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não consegui atualizar a lista. Tente novamente.'),
+        ),
+      );
     }
   }
 
@@ -134,9 +140,9 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
               ),
               const SizedBox(height: 16),
               MonthHeader(
-                month: widget.month,
-                onPrevious: widget.onPreviousMonth,
-                onNext: widget.onNextMonth,
+                month: _month,
+                onPrevious: () => _reloadLocal(-1),
+                onNext: () => _reloadLocal(1),
               ),
               const SizedBox(height: 16),
               if (_loading) const LinearProgressIndicator(),

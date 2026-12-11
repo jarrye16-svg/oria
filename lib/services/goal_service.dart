@@ -43,11 +43,17 @@ class GoalService {
     };
 
     if (id == null) {
-      await supabase.from('goals').insert(payload);
+      await withTimeout(supabase.from('goals').insert(payload));
     } else {
-      await supabase.from('goals').update(payload).eq('id', id);
+      final rows = await withTimeout(
+        supabase.from('goals').update(payload).eq('id', id).select('id'),
+      );
+      ensureChanged(rows, _missingGoalMessage);
     }
   }
+
+  static const _missingGoalMessage =
+      'Este porquinho não existe mais. Atualize a lista.';
 
   Future<void> addMovement({
     required String houseId,
@@ -61,17 +67,24 @@ class GoalService {
         !['deposit', 'withdraw'].contains(kind)) {
       throw ArgumentError('Movimentação inválida.');
     }
-    await supabase.from('goal_movements').insert({
+    await withTimeout(supabase.from('goal_movements').insert({
       'house_id': houseId,
       'goal_id': goalId,
       'amount': amount,
       'kind': kind,
       'note': note.trim().isEmpty ? null : note.trim(),
-    });
+    }));
   }
 
   Future<void> deleteGoal(String id) async {
-    await supabase.from('goals').delete().eq('id', id);
+    final rows = await withTimeout(
+      supabase.from('goals').delete().eq('id', id).select('id'),
+    );
+    ensureChanged(
+      rows,
+      'O porquinho não foi apagado. Só o administrador da casa pode apagar '
+      'porquinhos; se você é administrador, atualize a lista.',
+    );
   }
 
   Future<double> getMonthContributions({

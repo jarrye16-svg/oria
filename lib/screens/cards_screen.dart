@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 import '../core/formatters.dart';
+import '../core/friendly_error.dart';
 import '../models/entry.dart';
 import '../models/house.dart';
 import '../models/oria_card.dart';
@@ -180,10 +181,10 @@ class _CardsScreenState extends State<CardsScreen> {
         const SnackBar(content: Text('Cartão apagado.')),
       );
       await _reload();
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não consegui apagar este cartão agora.')),
+        SnackBar(content: Text(friendlyError(error))),
       );
     }
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 import '../core/formatters.dart';
+import '../core/friendly_error.dart';
 import '../core/status.dart';
 import '../models/entry.dart';
 import '../services/entry_service.dart';
@@ -43,9 +44,10 @@ class _EntryTileState extends State<EntryTile> {
     }
   }
 
-  Future<void> _toggle(bool? value) async {
+  Future<void> _toggle(bool? value, {bool confirm = false}) async {
     final next = value ?? false;
     final previous = _paid;
+    final messenger = ScaffoldMessenger.of(context);
 
     setState(() {
       _paid = next;
@@ -54,35 +56,40 @@ class _EntryTileState extends State<EntryTile> {
 
     try {
       await _service.setEntryPaid(widget.entry, next);
+      // Pelo menu, a mudança não é visível onde a pessoa tocou: confirma.
+      if (confirm) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(next ? 'Marcado como pago.' : 'Marcado como pendente.'),
+          ),
+        );
+      }
       await widget.onChanged();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _paid = previous);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não consegui atualizar agora.')),
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Não foi atualizado. ${friendlyError(error)}')),
       );
+      if (mounted) setState(() => _paid = previous);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
   Future<void> _duplicateNextMonth() async {
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
 
     try {
       await _service.duplicateEntryToNextMonth(widget.entry);
-      await widget.onChanged();
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(content: Text('Lançamento copiado para o próximo mês.')),
       );
-    } catch (_) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não consegui copiar para o próximo mês.')),
+      await widget.onChanged();
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Não foi copiado. ${friendlyError(error)}'),
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -113,22 +120,23 @@ class _EntryTileState extends State<EntryTile> {
 
     if (confirm != true) return;
 
+    if (!mounted) return;
+    // Guardado antes: depois de recarregar, este item sai da lista e o
+    // widget deixa de existir — antes disso o "excluído" nunca aparecia.
+    final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
 
     try {
       await _service.deleteEntry(widget.entry.id);
-      await widget.onChanged();
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(content: Text('Lançamento excluído.')),
       );
-    } catch (_) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não consegui excluir este lançamento.')),
+      await widget.onChanged();
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Não foi excluído. ${friendlyError(error)}'),
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -143,10 +151,10 @@ class _EntryTileState extends State<EntryTile> {
         widget.onTap();
         break;
       case 'paid':
-        await _toggle(true);
+        await _toggle(true, confirm: true);
         break;
       case 'pending':
-        await _toggle(false);
+        await _toggle(false, confirm: true);
         break;
       case 'duplicate':
         await _duplicateNextMonth();
@@ -191,7 +199,8 @@ class _EntryTileState extends State<EntryTile> {
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 15,
-                        decoration: _paid ? TextDecoration.lineThrough : TextDecoration.none,
+                        // Sem risco no nome: riscado parecia "apagado".
+                        // O fundo verde e a etiqueta "Pago" já indicam o status.
                         color: _paid ? OriaTheme.muted : OriaTheme.text,
                       ),
                     ),
@@ -245,7 +254,7 @@ class _EntryTileState extends State<EntryTile> {
               const SizedBox(width: 2),
               PopupMenuButton<String>(
                 enabled: !_saving,
-                tooltip: 'Acoes',
+                tooltip: 'Ações',
                 icon: Icon(Icons.more_vert_rounded, color: OriaTheme.muted),
                 color: OriaTheme.surface,
                 surfaceTintColor: OriaTheme.surface,

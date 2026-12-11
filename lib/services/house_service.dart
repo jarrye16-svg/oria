@@ -9,9 +9,14 @@ class HouseService {
   }
 
   Future<String> createHouseWithDefaults(String name) async {
-    final data = await supabase.rpc(
-      'create_house_with_defaults',
-      params: {'p_house_name': name.trim()},
+    // Criar casa não é idempotente: espera mais antes de desistir, para
+    // reduzir a chance de a pessoa repetir e acabar com duas casas.
+    final data = await withTimeout(
+      supabase.rpc(
+        'create_house_with_defaults',
+        params: {'p_house_name': name.trim()},
+      ),
+      limit: const Duration(seconds: 30),
     );
 
     return data as String;

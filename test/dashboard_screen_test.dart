@@ -179,6 +179,8 @@ void main() {
     await t.pumpWidget(home(true, null));
     expect(find.byType(SummaryCard), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    // Carregando sem dados: aviso claro, não tela vazia.
+    expect(find.textContaining('Carregando'), findsOneWidget);
     await t.pumpWidget(home(false, 'Falha na consulta'));
     expect(find.text(money(0)), findsNothing);
     await t.tap(find.text('Tentar novamente'));
