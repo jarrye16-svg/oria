@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -84,6 +86,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     try {
       await _service.createHouseWithDefaults(name);
       await widget.onCreated();
+    } on TimeoutException {
+      if (!mounted) return;
+      setState(
+        () => _error =
+            'A conexão demorou demais e a casa pode ter sido criada. '
+            'Recarregue o Oria e confira antes de tentar de novo.',
+      );
     } catch (_) {
       if (!mounted) return;
       setState(

@@ -23,6 +23,7 @@ class _MembersScreenState extends State<MembersScreen> {
   final _emailController = TextEditingController();
 
   bool _loading = true;
+  bool _membersFailed = false;
   bool _saving = false;
   String? _error;
   String? _lastInviteLink;
@@ -49,24 +50,35 @@ class _MembersScreenState extends State<MembersScreen> {
       _error = null;
     });
 
+    // Membros e convites são carregados em paralelo e de forma
+    // independente: uma falha nos convites não esconde a lista de membros.
+    final membersFuture = _orNull(_service.getMembers(widget.house.id));
+    final invitesFuture = _orNull(_service.getInvites(widget.house.id));
+    final members = await membersFuture;
+    final invites = await invitesFuture;
+
+    if (!mounted) return;
+
+    setState(() {
+      _loading = false;
+      _membersFailed = members == null;
+      if (members != null) _members = members;
+      if (invites != null) _invites = invites;
+      if (members == null) {
+        _error =
+            'Não consegui carregar os membros agora. Puxe a tela para baixo para tentar de novo.';
+      } else if (invites == null) {
+        _error =
+            'Não consegui carregar os convites agora. Puxe a tela para baixo para tentar de novo.';
+      }
+    });
+  }
+
+  static Future<T?> _orNull<T>(Future<T> request) async {
     try {
-      final members = await _service.getMembers(widget.house.id);
-      final invites = await _service.getInvites(widget.house.id);
-
-      if (!mounted) return;
-
-      setState(() {
-        _members = members;
-        _invites = invites;
-        _loading = false;
-      });
+      return await request;
     } catch (_) {
-      if (!mounted) return;
-
-      setState(() {
-        _loading = false;
-        _error = 'Não consegui carregar membros agora. Tente novamente em instantes.';
-      });
+      return null;
     }
   }
 
@@ -289,6 +301,16 @@ class _MembersScreenState extends State<MembersScreen> {
                 ),
                 const SizedBox(height: 12),
               ],
+              _MembersCard(
+                house: widget.house,
+                currentUserId: AuthService().currentUser?.id,
+                members: _members,
+                loading: _loading && _members.isEmpty,
+                failed: _membersFailed && _members.isEmpty,
+                onChangeRole: _changeRole,
+                onRemove: _removeMember,
+              ),
+              const SizedBox(height: 14),
               _JoinCodeCard(
                 houseName: widget.house.name,
                 saving: _saving,
@@ -308,14 +330,6 @@ class _MembersScreenState extends State<MembersScreen> {
                 onCopyLast: _lastInviteLink == null
                     ? null
                     : () => _copy(_lastInviteLink!),
-              ),
-              const SizedBox(height: 14),
-              _MembersCard(
-                house: widget.house,
-                currentUserId: AuthService().currentUser?.id,
-                members: _members,
-                onChangeRole: _changeRole,
-                onRemove: _removeMember,
               ),
               const SizedBox(height: 14),
               _InvitesCard(
@@ -524,6 +538,8 @@ class _MembersCard extends StatelessWidget {
   final House house;
   final String? currentUserId;
   final List<HouseMemberInfo> members;
+  final bool loading;
+  final bool failed;
   final Future<void> Function(HouseMemberInfo member) onChangeRole;
   final Future<void> Function(HouseMemberInfo member) onRemove;
 
@@ -531,6 +547,8 @@ class _MembersCard extends StatelessWidget {
     required this.house,
     required this.currentUserId,
     required this.members,
+    required this.loading,
+    required this.failed,
     required this.onChangeRole,
     required this.onRemove,
   });
@@ -546,7 +564,33 @@ class _MembersCard extends StatelessWidget {
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 10),
-          if (members.isEmpty)
+          if (loading)
+            Row(
+              children: [
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2.4),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Carregando membros...',
+                  style: TextStyle(
+                    color: OriaTheme.muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            )
+          else if (failed)
+            Text(
+              'Não consegui carregar a lista agora.',
+              style: TextStyle(
+                color: OriaTheme.muted,
+                fontWeight: FontWeight.w600,
+              ),
+            )
+          else if (members.isEmpty)
             Text(
               'Nenhum membro encontrado.',
               style: TextStyle(

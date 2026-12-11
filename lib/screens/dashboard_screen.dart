@@ -9,6 +9,7 @@ import '../models/entry.dart';
 import '../models/entry_group.dart';
 import '../models/house.dart';
 import '../widgets/app_logo.dart';
+import '../widgets/loading_month_box.dart';
 import '../widgets/month_header.dart';
 import '../widgets/summary_card.dart';
 
@@ -139,8 +140,14 @@ class DashboardScreen extends StatelessWidget {
             const SizedBox(height: 18),
             if (loading)
               const LinearProgressIndicator(
-                  semanticsLabel: 'Carregando os dados do mês')
-            else if (error != null) ...[
+                  semanticsLabel: 'Carregando os dados do mês'),
+            // Sem dados ainda (troca de mês): aviso claro em vez de tela vazia.
+            // Com dados na tela (atualização depois de salvar): mantém o
+            // conteúdo visível e só mostra a barra acima.
+            if (loading && entries.isEmpty) ...[
+              const SizedBox(height: 16),
+              LoadingMonthBox(month: month),
+            ] else if (!loading && error != null) ...[
               _ErrorBox(message: error!),
               TextButton.icon(
                   onPressed: onRefresh,

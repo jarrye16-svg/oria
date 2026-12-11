@@ -10,18 +10,35 @@ class HouseSelectionScreen extends StatelessWidget {
   final ValueChanged<House> onSelected;
   final VoidCallback onAddHouse;
 
+  /// Volta para a casa atual sem trocar. Nulo quando ainda não há casa
+  /// escolhida (não há para onde voltar).
+  final VoidCallback? onBack;
+
   const HouseSelectionScreen({
     super.key,
     required this.houses,
     this.selectedHouseId,
     required this.onSelected,
     required this.onAddHouse,
+    this.onBack,
   });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: OriaTheme.background,
+      appBar: onBack == null
+          ? null
+          : AppBar(
+              backgroundColor: OriaTheme.background,
+              surfaceTintColor: OriaTheme.background,
+              elevation: 0,
+              leading: IconButton(
+                onPressed: onBack,
+                tooltip: 'Voltar',
+                icon: const Icon(Icons.arrow_back_rounded),
+              ),
+            ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

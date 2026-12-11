@@ -119,15 +119,11 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Porquinho apagado.')));
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Não consegui apagar este porquinho. Verifique se você é administrador da casa.',
-          ),
-        ),
+        SnackBar(content: Text(friendlyError(error))),
       );
     }
   }
@@ -750,12 +746,12 @@ class _MovementFormState extends State<_MovementForm> {
             const SizedBox(height: 10),
             TextField(
               controller: _note,
-              decoration: const InputDecoration(labelText: 'Observacao'),
+              decoration: const InputDecoration(labelText: 'Observação'),
             ),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Salvando...' : 'Salvar movimentacao'),
+              child: Text(_saving ? 'Salvando...' : 'Salvar movimentação'),
             ),
           ],
         ),

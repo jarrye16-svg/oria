@@ -6,6 +6,7 @@ import '../models/entry.dart';
 import '../models/entry_group.dart';
 import '../models/house.dart';
 import '../widgets/entry_tile.dart';
+import '../widgets/loading_month_box.dart';
 import '../widgets/month_header.dart';
 import '../widgets/page_intro.dart';
 
@@ -57,6 +58,11 @@ class MonthScreen extends StatelessWidget {
             const SizedBox(height: 12),
             if (loading) const LinearProgressIndicator(),
             if (error != null) _ErrorCard(message: error!),
+            // Enquanto o mês carrega, os grupos apareciam todos com R$ 0,00.
+            if (loading && entries.isEmpty) ...[
+              const SizedBox(height: 12),
+              LoadingMonthBox(month: month),
+            ] else
             ...groups.map((group) {
               final groupEntries = entries.where((entry) => entry.groupId == group.id).toList();
               final total = groupEntries.where((e) => e.countsInPlanned).fold<double>(0, (sum, e) => sum + e.amount);

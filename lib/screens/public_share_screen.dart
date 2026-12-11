@@ -55,12 +55,14 @@ class PublicShareScreen extends StatelessWidget {
                   Icon(Icons.ios_share_rounded, color: Colors.white, size: 34),
                   SizedBox(height: 16),
                   Text(
-                    'Convide alguem para usar o Oria',
+                    'Convide alguém para usar o Oria',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
-                      fontSize: 26,
-                      height: 1.05,
+                      fontSize: 24,
+                      // 1.05 encostava as duas linhas no iPhone e parecia
+                      // texto cortado.
+                      height: 1.2,
                     ),
                   ),
                   SizedBox(height: 10),
@@ -92,7 +94,7 @@ class PublicShareScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Use este link para indicar o Oria para amigos ou familiares que vao criar uma conta separada.',
+                    'Use este link para indicar o Oria para amigos ou familiares que vão criar uma conta separada.',
                     style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600, height: 1.35),
                   ),
                   const SizedBox(height: 14),

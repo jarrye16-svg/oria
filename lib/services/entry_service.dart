@@ -155,11 +155,18 @@ class EntryService {
       payload['paid_at'] =
           status == 'paid' ? DateTime.now().toUtc().toIso8601String() : null;
       if (requestId != null) payload['id'] = requestId;
-      await supabase.from('entries').upsert(payload);
+      await withTimeout(supabase.from('entries').upsert(payload));
     } else {
-      await supabase.from('entries').update(payload).eq('id', id);
+      final rows = await withTimeout(
+        supabase.from('entries').update(payload).eq('id', id).select('id'),
+      );
+      ensureChanged(rows, _missingEntryMessage);
     }
   }
+
+  static const _missingEntryMessage =
+      'Este lançamento não existe mais (talvez alguém da casa tenha apagado). '
+      'Atualize a lista.';
 
   Future<void> createInstallments({
     required List<String> requestIds,
@@ -218,7 +225,7 @@ class EntryService {
       };
     });
 
-    await supabase.from('entries').upsert(payloads);
+    await withTimeout(supabase.from('entries').upsert(payloads));
   }
 
   DateTime? _sameDayInMonth(DateTime? date, DateTime month) {
@@ -229,25 +236,32 @@ class EntryService {
   }
 
   Future<void> setEntryPaid(Entry entry, bool paid) async {
-    await supabase.from('entries').update({
-      'status': paid ? 'paid' : 'pending',
-      'paid_at': paid ? DateTime.now().toUtc().toIso8601String() : null,
-      'paid_by': paid ? supabase.auth.currentUser?.id : null,
-    }).eq('id', entry.id);
+    final rows = await withTimeout(
+      supabase
+          .from('entries')
+          .update({
+            'status': paid ? 'paid' : 'pending',
+            'paid_at': paid ? DateTime.now().toUtc().toIso8601String() : null,
+            'paid_by': paid ? supabase.auth.currentUser?.id : null,
+          })
+          .eq('id', entry.id)
+          .select('id'),
+    );
+    ensureChanged(rows, _missingEntryMessage);
   }
 
   Future<void> setEntriesPaid(List<Entry> entries, bool paid) async {
     if (entries.isEmpty) return;
     final houses = entries.map((entry) => entry.houseId).toSet();
     if (houses.length != 1) throw ArgumentError('Selecione uma única casa.');
-    await supabase.rpc(
+    await withTimeout(supabase.rpc(
       'set_entries_paid',
       params: {
         'p_house_id': houses.single,
         'p_ids': entries.map((entry) => entry.id).toList(),
         'p_paid': paid,
       },
-    );
+    ));
   }
 
   DateTime _sameDayNextMonth(DateTime? date, DateTime nextMonth) {
@@ -320,7 +334,7 @@ class EntryService {
 
     if (payloads.isEmpty) return 0;
 
-    await supabase.from('entries').insert(payloads);
+    await withTimeout(supabase.from('entries').insert(payloads));
     return payloads.length;
   }
 
@@ -328,9 +342,16 @@ class EntryService {
     required String id,
     required String? notes,
   }) async {
-    await supabase.from('entries').update({
-      'notes': notes?.trim().isEmpty ?? true ? null : notes!.trim()
-    }).eq('id', id);
+    final rows = await withTimeout(
+      supabase
+          .from('entries')
+          .update({
+            'notes': notes?.trim().isEmpty ?? true ? null : notes!.trim(),
+          })
+          .eq('id', id)
+          .select('id'),
+    );
+    ensureChanged(rows, _missingEntryMessage);
   }
 
   Future<void> duplicateEntryToNextMonth(Entry entry) async {
@@ -340,7 +361,7 @@ class EntryService {
         ? null
         : _sameDayNextMonth(entry.dueDate, targetMonth);
 
-    await supabase.from('entries').insert({
+    await withTimeout(supabase.from('entries').insert({
       'house_id': entry.houseId,
       'group_id': entry.groupId,
       'title': entry.title.trim(),
@@ -357,10 +378,18 @@ class EntryService {
       'goal_id': entry.goalId,
       'paid_at': null,
       'paid_by': null,
-    });
+    }));
   }
 
+  /// Apaga e confirma que a linha saiu do banco. Se nenhuma linha foi
+  /// apagada, lança [NothingChangedException] em vez de fingir sucesso.
   Future<void> deleteEntry(String id) async {
-    await supabase.from('entries').delete().eq('id', id);
+    final rows = await withTimeout(
+      supabase.from('entries').delete().eq('id', id).select('id'),
+    );
+    ensureChanged(
+      rows,
+      'Este lançamento já não existia. Atualize a lista para ver a situação atual.',
+    );
   }
 }

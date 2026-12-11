@@ -206,6 +206,9 @@ class _AuthGateState extends State<AuthGate> {
           _showHouseSelection = false;
           _addingHouse = true;
         }),
+        onBack: _house == null
+            ? null
+            : () => setState(() => _showHouseSelection = false),
       );
     }
 

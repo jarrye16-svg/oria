@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -91,6 +93,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   bool _isRecurring = false;
   bool _isInstallmentPlan = false;
   bool _saving = false;
+  String? _saveError;
   final String _requestId = newRequestId();
   final List<String> _installmentRequestIds = [];
 
@@ -189,6 +192,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           : 'Entrada recebida automaticamente';
     }
 
+    if (_status == EntryStatus.paid) return 'Já está marcado como pago';
     return 'Vai entrar como pendente';
   }
 
@@ -201,7 +205,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           : 'Entradas entram como dinheiro recebido.';
     }
 
-    return 'Depois e so marcar como pago quando quitar.';
+    if (_status == EntryStatus.paid) {
+      return 'Para desfazer, marque como pendente na lista do mês.';
+    }
+    return 'Depois é só marcar como pago quando quitar.';
   }
 
   String? _defaultGroupId(String type, String mode) {
@@ -335,7 +342,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       return;
     }
 
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
 
     try {
       final amount = parseMoney(_amountController.text);
@@ -390,14 +400,34 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       // The database synchronizes the linked deposit in the same transaction.
 
       if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
       Navigator.of(context).pop(true);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.entry == null ? 'Lançamento salvo.' : 'Alterações salvas.',
+          ),
+        ),
+      );
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(friendlyError(error))));
+      // O aviso fica fixo acima do botão (não some como um SnackBar nem
+      // fica escondido atrás do teclado) até a próxima tentativa.
+      setState(() => _saveError = _saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  String _saveErrorMessage(Object error) {
+    // Lançamentos usam um id gerado no aparelho (request id): repetir o
+    // envio atualiza o mesmo registro em vez de criar outro.
+    if (error is TimeoutException || isConnectionError(error)) {
+      return 'Não foi salvo: a conexão demorou demais ou caiu. '
+          'Confira a internet e toque em Salvar de novo. '
+          'O lançamento não será duplicado.';
+    }
+    return 'Não foi salvo. ${friendlyError(error)}';
   }
 
   Future<void> _delete() async {
@@ -429,8 +459,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       await _service.deleteEntry(entry.id);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(friendlyError(error))));
+        setState(() => _saveError = 'Não foi excluído. ${friendlyError(error)}');
       }
       return;
     } finally {
@@ -438,7 +467,11 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     }
 
     if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
     Navigator.of(context).pop(true);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Lançamento excluído.')),
+    );
   }
 
   void _changeMode(String mode) {
@@ -671,7 +704,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 _StatusInfo(
                   title: _statusTitle(),
                   subtitle: _statusSubtitle(),
-                  positive: _isIncome,
+                  positive: _isIncome || _status == EntryStatus.paid,
                 ),
                 const SizedBox(height: 12),
 
@@ -696,7 +729,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   minLines: _isCard ? 4 : 2,
                   maxLines: _isCard ? 8 : 4,
                   decoration: InputDecoration(
-                    labelText: _isCard ? 'Detalhes da fatura' : 'Observacao',
+                    labelText: _isCard ? 'Detalhes da fatura' : 'Observação',
                     hintText: _isCard
                         ? 'Opcional. Ex.:\nFutebol - R\$ 100,00\nAcademia - R\$ 100,00\nMercado - R\$ 250,00'
                         : 'Opcional',
@@ -708,8 +741,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Repetir todo mês'),
-                  subtitle: const Text(
-                    'Para contas e gastos que continuam sem prazo final.',
+                  subtitle: Text(
+                    _isIncome
+                        ? 'Para entradas que se repetem, como salário.'
+                        : 'Para contas e gastos que continuam sem prazo final.',
                   ),
                   value: _isRecurring,
                   onChanged: (value) => setState(() {
@@ -788,6 +823,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   ],
                 ],
                 const SizedBox(height: 18),
+                if (_saveError != null) ...[
+                  _SaveErrorBanner(message: _saveError!),
+                  const SizedBox(height: 12),
+                ],
                 ElevatedButton(
                   onPressed: _saving ? null : _save,
                   child: Text(_saving ? 'Salvando...' : 'Salvar'),
@@ -817,9 +856,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   String _hintForMode() {
     switch (_mode) {
       case EntryMode.income:
-        return 'Ex.: Salario, extra, decimo';
+        return 'Ex.: Salário, extra, décimo';
       case EntryMode.cardInvoice:
-        return 'Ex.: Mercado, combustivel, farmacia';
+        return 'Ex.: Mercado, combustível, farmácia';
       case EntryMode.goalContribution:
         return 'Ex.: Aporte do mês';
       default:
@@ -968,6 +1007,43 @@ class _IncomeDestinationPicker extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _SaveErrorBanner extends StatelessWidget {
+  final String message;
+
+  const _SaveErrorBanner({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: OriaTheme.errorSurface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: OriaTheme.errorBorder),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.error_outline_rounded, color: OriaTheme.danger),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(
+                  color: OriaTheme.text,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
