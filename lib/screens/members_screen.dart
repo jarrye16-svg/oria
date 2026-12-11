@@ -24,6 +24,7 @@ class _MembersScreenState extends State<MembersScreen> {
 
   bool _loading = true;
   bool _membersFailed = false;
+  bool _invitesFailed = false;
   bool _saving = false;
   String? _error;
   String? _lastInviteLink;
@@ -62,6 +63,7 @@ class _MembersScreenState extends State<MembersScreen> {
     setState(() {
       _loading = false;
       _membersFailed = members == null;
+      _invitesFailed = invites == null;
       if (members != null) _members = members;
       if (invites != null) _invites = invites;
       if (members == null) {
@@ -334,6 +336,8 @@ class _MembersScreenState extends State<MembersScreen> {
               const SizedBox(height: 14),
               _InvitesCard(
                 invites: _invites,
+                loading: _loading,
+                failed: _invitesFailed,
                 linkFor: _inviteLink,
                 onCopy: _copy,
                 onCancel: _cancelInvite,
@@ -647,12 +651,16 @@ class _MembersCard extends StatelessWidget {
 
 class _InvitesCard extends StatelessWidget {
   final List<HouseInviteInfo> invites;
+  final bool loading;
+  final bool failed;
   final String Function(HouseInviteInfo invite) linkFor;
   final Future<void> Function(String value) onCopy;
   final Future<void> Function(HouseInviteInfo invite) onCancel;
 
   const _InvitesCard({
     required this.invites,
+    this.loading = false,
+    this.failed = false,
     required this.linkFor,
     required this.onCopy,
     required this.onCancel,
@@ -673,7 +681,11 @@ class _InvitesCard extends StatelessWidget {
           const SizedBox(height: 10),
           if (active.isEmpty)
             Text(
-              'Nenhum convite por link pendente.',
+              loading
+                  ? 'Carregando convites...'
+                  : failed
+                      ? 'Não consegui carregar os convites agora.'
+                      : 'Nenhum convite por link pendente.',
               style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w600,

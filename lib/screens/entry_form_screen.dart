@@ -929,7 +929,7 @@ class _UserInfo extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Lancado por $label',
+              'Lançado por $label',
               style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w700,
