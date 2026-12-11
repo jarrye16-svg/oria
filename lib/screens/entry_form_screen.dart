@@ -18,6 +18,7 @@ import '../services/auth_service.dart';
 import '../services/card_service.dart';
 import '../services/entry_service.dart';
 import '../services/goal_service.dart';
+import '../widgets/form_error_banner.dart';
 
 String _entryCardDisplayName(OriaCardModel card) {
   final name = _entryCleanCardName(card.name, card.ownerName);
@@ -104,6 +105,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   bool get _isCard => _mode == EntryMode.cardInvoice;
   bool get _isGoal => _mode == EntryMode.goalContribution;
   bool get _usesTag => _mode == EntryMode.fixedExpense;
+
+  /// Contas e entradas deixam escolher a categoria (antes as entradas iam
+  /// sempre para a primeira categoria de entrada, sem opção).
+  bool get _choosesCategory => _usesTag || _isIncome;
   bool get _incomeToGoal => _isIncome && _incomeDestination == 'goal';
 
   bool get _modeLocked => widget.initialMode != null || widget.entry != null;
@@ -193,7 +198,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     }
 
     if (_status == EntryStatus.paid) return 'Já está marcado como pago';
-    return 'Vai entrar como pendente';
+    return widget.entry == null ? 'Vai entrar como pendente' : 'Está pendente';
   }
 
   String _statusSubtitle() {
@@ -233,7 +238,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   }
 
   String? _resolvedGroupId() {
-    if (_usesTag) return _groupId;
+    if (_choosesCategory) return _groupId;
     return _defaultGroupId(_type, _mode);
   }
 
@@ -413,21 +418,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       if (!mounted) return;
       // O aviso fica fixo acima do botão (não some como um SnackBar nem
       // fica escondido atrás do teclado) até a próxima tentativa.
-      setState(() => _saveError = _saveErrorMessage(error));
+      // Lançamentos usam um id gerado no aparelho (request id): repetir o
+      // envio atualiza o mesmo registro em vez de criar outro.
+      setState(() => _saveError = saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
-  }
-
-  String _saveErrorMessage(Object error) {
-    // Lançamentos usam um id gerado no aparelho (request id): repetir o
-    // envio atualiza o mesmo registro em vez de criar outro.
-    if (error is TimeoutException || isConnectionError(error)) {
-      return 'Não foi salvo: a conexão demorou demais ou caiu. '
-          'Confira a internet e toque em Salvar de novo. '
-          'O lançamento não será duplicado.';
-    }
-    return 'Não foi salvo. ${friendlyError(error)}';
   }
 
   Future<void> _delete() async {
@@ -497,7 +493,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         .where((group) => group.kind == _type)
         .toList();
 
-    if (_usesTag &&
+    if (_choosesCategory &&
         _groupId != null &&
         !filteredGroups.any((group) => group.id == _groupId)) {
       _groupId = filteredGroups.isEmpty ? null : filteredGroups.first.id;
@@ -511,6 +507,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
           if (widget.entry != null)
             IconButton(
               onPressed: _saving ? null : _delete,
+              tooltip: 'Excluir lançamento',
               icon: const Icon(Icons.delete_outline_rounded),
             ),
         ],
@@ -617,17 +614,19 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                   const SizedBox(height: 12),
                 ],
 
-                if (_usesTag) ...[
+                if (_choosesCategory) ...[
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String?>(
                           initialValue: _groupId,
-                          decoration: const InputDecoration(
-                            labelText: 'Tag',
-                            helperText: 'Ex.: Casa, Moto/Carro, Mercado',
-                            prefixIcon: Icon(Icons.sell_rounded),
+                          decoration: InputDecoration(
+                            labelText: _isIncome ? 'Categoria' : 'Tag',
+                            helperText: _isIncome
+                                ? 'Ex.: Salário, Vale alimentação, Extra'
+                                : 'Ex.: Casa, Moto/Carro, Mercado',
+                            prefixIcon: const Icon(Icons.sell_rounded),
                           ),
                           items: filteredGroups
                               .map(
@@ -647,7 +646,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                         child: IconButton.filledTonal(
                           onPressed: _saving ? null : _createTag,
                           icon: const Icon(Icons.add_rounded),
-                          tooltip: 'Criar tag',
+                          tooltip: _isIncome ? 'Criar categoria' : 'Criar tag',
                         ),
                       ),
                     ],
@@ -738,6 +737,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 ),
                 const SizedBox(height: 12),
 
+                // Compras no cartão não são copiadas por Preparar próximo mês
+                // (a fatura soma só o próprio mês): a opção não aparece.
+                if (!_isCard)
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Repetir todo mês'),
@@ -824,7 +826,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 ],
                 const SizedBox(height: 18),
                 if (_saveError != null) ...[
-                  _SaveErrorBanner(message: _saveError!),
+                  FormErrorBanner(message: _saveError!),
                   const SizedBox(height: 12),
                 ],
                 ElevatedButton(
@@ -845,11 +847,13 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       case EntryMode.income:
         return widget.entry == null ? 'Nova entrada' : 'Editar entrada';
       case EntryMode.cardInvoice:
-        return widget.entry == null ? 'Nova compra no cartão' : 'Editar cartão';
+        return widget.entry == null
+            ? 'Nova compra no cartão'
+            : 'Editar compra no cartão';
       case EntryMode.goalContribution:
-        return widget.entry == null ? 'Novo aporte' : 'Editar porquinho';
+        return widget.entry == null ? 'Novo aporte' : 'Editar aporte';
       default:
-        return widget.entry == null ? 'Nova conta' : 'Editar conta';
+        return widget.entry == null ? 'Nova despesa' : 'Editar despesa';
     }
   }
 
@@ -1007,43 +1011,6 @@ class _IncomeDestinationPicker extends StatelessWidget {
           ],
         ),
       ],
-    );
-  }
-}
-
-class _SaveErrorBanner extends StatelessWidget {
-  final String message;
-
-  const _SaveErrorBanner({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: OriaTheme.errorSurface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: OriaTheme.errorBorder),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.error_outline_rounded, color: OriaTheme.danger),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(
-                  color: OriaTheme.text,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -6,6 +6,9 @@ import 'package:flutter/material.dart';
 import '../app/theme.dart';
 import '../core/formatters.dart';
 import '../core/friendly_error.dart';
+import '../core/request_id.dart';
+import '../widgets/form_error_banner.dart';
+import '../widgets/loading_month_box.dart';
 import '../models/entry.dart';
 import '../models/house.dart';
 import '../models/oria_card.dart';
@@ -22,8 +25,13 @@ class CardsScreen extends StatefulWidget {
   final Future<void> Function(Entry entry) onEditEntry;
   final Future<bool> Function(String cardId) onAddEntryForCard;
 
+  /// Muda a cada volta para a aba: recarrega os cartões mantendo a lista
+  /// atual visível (a aba fica guardada em vez de ser recriada).
+  final int refreshToken;
+
   const CardsScreen({
     super.key,
+    this.refreshToken = 0,
     required this.house,
     required this.month,
     required this.entriesLoading,
@@ -57,6 +65,8 @@ class _CardsScreenState extends State<CardsScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.house.id != widget.house.id) {
       _cards = [];
+      _load();
+    } else if (oldWidget.refreshToken != widget.refreshToken) {
       _load();
     }
   }
@@ -99,7 +109,9 @@ class _CardsScreenState extends State<CardsScreen> {
       builder: (_) => _CardForm(
         house: widget.house,
         card: card,
-        onDelete: card == null ? null : () => _deleteCard(card),
+        onDelete: card == null
+            ? null
+            : () => _deleteCard(card, rethrowErrors: true),
       ),
     );
 
@@ -145,7 +157,11 @@ class _CardsScreenState extends State<CardsScreen> {
     await _reload();
   }
 
-  Future<void> _deleteCard(OriaCardModel card) async {
+  /// Devolve true quando o cartão foi apagado. Pelo formulário,
+  /// [rethrowErrors] deixa o erro aparecer na própria janela (um SnackBar
+  /// ficaria escondido atrás dela).
+  Future<bool> _deleteCard(OriaCardModel card,
+      {bool rethrowErrors = false}) async {
     final totalEntries =
         widget.entries.where((e) => e.cardId == card.id).length;
 
@@ -172,20 +188,23 @@ class _CardsScreenState extends State<CardsScreen> {
       ),
     );
 
-    if (confirm != true) return;
+    if (confirm != true) return false;
 
     try {
       await _service.deleteCard(card.id);
-      if (!mounted) return;
+      if (!mounted) return true;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Cartão apagado.')),
       );
       await _reload();
+      return true;
     } catch (error) {
-      if (!mounted) return;
+      if (rethrowErrors) rethrow;
+      if (!mounted) return false;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(error))),
+        SnackBar(content: Text('Não foi apagado. ')),
       );
+      return false;
     }
   }
 
@@ -198,14 +217,24 @@ class _CardsScreenState extends State<CardsScreen> {
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 104),
           children: [
             if (_loading || widget.entriesLoading) ...[
-              const LinearProgressIndicator(),
+              const LinearProgressIndicator(
+                semanticsLabel: 'Atualizando os cartões',
+              ),
               const SizedBox(height: 12),
-            ] else if (_error != null || widget.entriesError != null)
+            ],
+            if (!_loading &&
+                !widget.entriesLoading &&
+                (_error != null || widget.entriesError != null))
               _ErrorCard(
                 title: 'Cartões indisponíveis',
                 message: _error ?? widget.entriesError!,
                 onRetry: _reload,
               )
+            // Antes, durante o carregamento a tela ficava só com uma barra
+            // fina no topo (parecia em branco).
+            else if ((_loading && _cards.isEmpty) ||
+                (widget.entriesLoading && widget.entries.isEmpty))
+              const LoadingBox(label: 'Carregando cartões e faturas...')
             else if (!_loading && _cards.isEmpty)
               _EmptyCards(onPressed: () => _openForm())
             else ...[
@@ -490,7 +519,7 @@ class _ErrorCard extends StatelessWidget {
 class _CardForm extends StatefulWidget {
   final House house;
   final OriaCardModel? card;
-  final Future<void> Function()? onDelete;
+  final Future<bool> Function()? onDelete;
 
   const _CardForm({required this.house, this.card, this.onDelete});
 
@@ -506,8 +535,10 @@ class _CardFormState extends State<_CardForm> {
   final _closing = TextEditingController();
   final _due = TextEditingController();
   final _limit = TextEditingController();
+  final String _requestId = newRequestId();
   bool _saving = false;
   bool _deleting = false;
+  String? _error;
 
   @override
   void initState() {
@@ -533,24 +564,35 @@ class _CardFormState extends State<_CardForm> {
     super.dispose();
   }
 
+  String? _dayError(String text, String label) {
+    if (text.trim().isEmpty) return null;
+    final day = int.tryParse(text.trim());
+    if (day == null || day < 1 || day > 31) {
+      return 'O dia em que o cartão  precisa ser de 1 a 31.';
+    }
+    return null;
+  }
+
   Future<void> _save() async {
-    if (_issuer.text.trim().runes.length > 80) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Use até 80 caracteres no nome do banco.')),
-      );
+    if (_saving || _deleting) return;
+    // Antes, estas mensagens iam para um SnackBar escondido atrás da janela.
+    final invalid = _issuer.text.trim().runes.length > 80
+        ? 'Use até 80 caracteres no nome do banco.'
+        : _name.text.trim().length < 2
+            ? 'Informe o nome do cartão.'
+            : _dayError(_closing.text, 'fecha') ?? _dayError(_due.text, 'vence');
+    if (invalid != null) {
+      setState(() => _error = invalid);
       return;
     }
-    if (_name.text.trim().length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Informe o nome do cartão.')),
-      );
-      return;
-    }
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       await _service.upsertCard(
         id: widget.card?.id,
+        requestId: _requestId,
         houseId: widget.house.id,
         name: _name.text,
         ownerName: _owner.text,
@@ -560,7 +602,19 @@ class _CardFormState extends State<_CardForm> {
         limitAmount:
             _limit.text.trim().isEmpty ? null : parseMoney(_limit.text),
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop(true);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.card == null ? 'Cartão criado.' : 'Alterações salvas.',
+          ),
+        ),
+      );
+    } catch (error) {
+      // Antes não havia tratamento: a falha não mostrava nada.
+      if (mounted) setState(() => _error = saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -568,10 +622,17 @@ class _CardFormState extends State<_CardForm> {
 
   Future<void> _delete() async {
     if (widget.onDelete == null) return;
-    setState(() => _deleting = true);
+    setState(() {
+      _deleting = true;
+      _error = null;
+    });
     try {
-      await widget.onDelete!();
-      if (mounted) Navigator.of(context).pop(true);
+      final deleted = await widget.onDelete!();
+      if (deleted && mounted) Navigator.of(context).pop(true);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _error = 'Não foi apagado. ');
+      }
     } finally {
       if (mounted) setState(() => _deleting = false);
     }
@@ -651,6 +712,10 @@ class _CardFormState extends State<_CardForm> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (_error != null) ...[
+                FormErrorBanner(message: _error!),
+                const SizedBox(height: 12),
+              ],
               ElevatedButton(
                 onPressed: (_saving || _deleting) ? null : _save,
                 child: Text(_saving ? 'Salvando...' : 'Salvar cartão'),

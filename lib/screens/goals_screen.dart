@@ -1,5 +1,8 @@
 import '../widgets/oria_icon.dart';
 import '../core/friendly_error.dart';
+import '../core/request_id.dart';
+import '../widgets/form_error_banner.dart';
+import '../widgets/loading_month_box.dart';
 
 import 'package:flutter/material.dart';
 
@@ -13,7 +16,15 @@ class GoalsScreen extends StatefulWidget {
   final House house;
   final Future<void> Function() onRefresh;
 
-  const GoalsScreen({super.key, required this.house, required this.onRefresh});
+  /// Muda a cada volta para a aba: recarrega mantendo a lista visível.
+  final int refreshToken;
+
+  const GoalsScreen({
+    super.key,
+    required this.house,
+    required this.onRefresh,
+    this.refreshToken = 0,
+  });
 
   @override
   State<GoalsScreen> createState() => _GoalsScreenState();
@@ -32,7 +43,21 @@ class _GoalsScreenState extends State<GoalsScreen> {
     _load();
   }
 
+  @override
+  void didUpdateWidget(GoalsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.house.id != widget.house.id) {
+      _goals = [];
+      _load();
+    } else if (oldWidget.refreshToken != widget.refreshToken) {
+      _load();
+    }
+  }
+
+  int _request = 0;
+
   Future<void> _load() async {
+    final request = ++_request;
     if (mounted) {
       setState(() {
         _loading = true;
@@ -42,13 +67,13 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
     try {
       final goals = await _service.getGoals(widget.house.id);
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _goals = goals;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _loading = false;
         _error = 'Não consegui abrir a tela do porquinho agora.';
@@ -155,6 +180,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
                 message: _error!,
                 onRetry: _reload,
               )
+            else if (_loading && _goals.isEmpty)
+              const LoadingBox(label: 'Carregando metas...')
             else if (!_loading && _goals.isEmpty)
               _EmptyCard(
                 icon: Icons.savings_rounded,
@@ -537,7 +564,9 @@ class _GoalFormState extends State<_GoalForm> {
   final _target = TextEditingController();
   final _current = TextEditingController();
   final _owner = TextEditingController();
+  final String _requestId = newRequestId();
   bool _saving = false;
+  String? _error;
 
   @override
   void initState() {
@@ -563,22 +592,43 @@ class _GoalFormState extends State<_GoalForm> {
   }
 
   Future<void> _save() async {
-    if (_name.text.trim().length < 2 || parseMoney(_target.text) <= 0) return;
-    setState(() => _saving = true);
+    if (_saving) return;
+    // Antes, nome ou valor inválidos simplesmente não faziam nada.
+    if (_name.text.trim().length < 2) {
+      setState(() => _error = 'Informe o nome da meta (pelo menos 2 letras).');
+      return;
+    }
+    if (parseMoney(_target.text) <= 0) {
+      setState(() => _error = 'Informe o valor alvo da meta.');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       await _service.upsertGoal(
         id: widget.goal?.id,
+        requestId: _requestId,
         houseId: widget.house.id,
         name: _name.text,
         targetAmount: parseMoney(_target.text),
         currentAmount: parseMoney(_current.text),
         ownerName: _owner.text,
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop(true);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            widget.goal == null ? 'Meta criada.' : 'Alterações salvas.',
+          ),
+        ),
+      );
     } catch (error) {
-      if (mounted)
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(friendlyError(error))));
+      // O SnackBar ficava atrás desta janela: o erro agora fica nela.
+      if (mounted) setState(() => _error = saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -641,6 +691,10 @@ class _GoalFormState extends State<_GoalForm> {
                 ),
               ),
               const SizedBox(height: 16),
+              if (_error != null) ...[
+                FormErrorBanner(message: _error!),
+                const SizedBox(height: 12),
+              ],
               ElevatedButton(
                 onPressed: _saving ? null : _save,
                 child: Text(_saving ? 'Salvando...' : 'Salvar meta'),
@@ -667,7 +721,9 @@ class _MovementFormState extends State<_MovementForm> {
   final _amount = TextEditingController();
   final _note = TextEditingController();
   String _kind = 'deposit';
+  final String _requestId = newRequestId();
   bool _saving = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -677,30 +733,43 @@ class _MovementFormState extends State<_MovementForm> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final amount = parseMoney(_amount.text);
-    if (amount <= 0 || !amount.isFinite) return;
+    if (amount <= 0 || !amount.isFinite) {
+      setState(() => _error = 'Informe um valor maior que zero.');
+      return;
+    }
     if (_kind == 'withdraw' && amount > widget.goal.currentAmount) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('O valor da retirada supera o saldo do porquinho.'),
-        ),
+      setState(
+        () => _error = 'O valor da retirada supera o saldo do porquinho.',
       );
       return;
     }
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       await _service.addMovement(
+        requestId: _requestId,
         houseId: widget.house.id,
         goalId: widget.goal.id,
         amount: amount,
         kind: _kind,
         note: _note.text,
       );
-      if (mounted) Navigator.of(context).pop(true);
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop(true);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            _kind == 'deposit' ? 'Aporte registrado.' : 'Retirada registrada.',
+          ),
+        ),
+      );
     } catch (error) {
-      if (mounted)
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(friendlyError(error))));
+      if (mounted) setState(() => _error = saveErrorMessage(error));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -749,6 +818,10 @@ class _MovementFormState extends State<_MovementForm> {
               decoration: const InputDecoration(labelText: 'Observação'),
             ),
             const SizedBox(height: 16),
+            if (_error != null) ...[
+              FormErrorBanner(message: _error!),
+              const SizedBox(height: 12),
+            ],
             ElevatedButton(
               onPressed: _saving ? null : _save,
               child: Text(_saving ? 'Salvando...' : 'Salvar movimentação'),

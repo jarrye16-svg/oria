@@ -20,6 +20,17 @@ bool isConnectionError(Object error) {
       text.contains('connection');
 }
 
+/// Mensagem para uma gravação que falhou. Os formulários usam um id gerado
+/// no aparelho, então repetir depois de uma queda não duplica o registro.
+String saveErrorMessage(Object error) {
+  if (isConnectionError(error)) {
+    return 'Não foi salvo: a conexão demorou demais ou caiu. '
+        'Confira a internet e toque em Salvar de novo. '
+        'Nada será duplicado.';
+  }
+  return 'Não foi salvo. ${friendlyError(error)}';
+}
+
 String friendlyError(Object error) {
   if (error is TimeoutException) return timeoutErrorMessage;
   if (error is NothingChangedException) return error.message;

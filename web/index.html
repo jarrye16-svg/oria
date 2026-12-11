@@ -15,6 +15,11 @@
   <style>
     html, body { background-color: #F4F7FC; }
     @media (prefers-color-scheme: dark) { html, body { background-color: #0B1220; } }
+    #oria-loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font: 600 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #334155; }
+    #oria-loading .spin { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #CBD5E1; border-top-color: #1D4ED8; animation: oria-spin 0.9s linear infinite; }
+    @keyframes oria-spin { to { transform: rotate(360deg); } }
+    @media (prefers-color-scheme: dark) { #oria-loading { color: #CBD5E1; } #oria-loading .spin { border-color: #334155; border-top-color: #60A5FA; } }
+    @media (prefers-reduced-motion: reduce) { #oria-loading .spin { animation-duration: 3s; } }
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="favicon.png"/>
@@ -25,7 +30,9 @@
   <title>Oria</title>
 </head>
 <body>
-<script src="oria_chrome.js"></script>
+<!-- Aparece enquanto o app é baixado; o Oria remove ao desenhar a primeira tela. -->
+<div id="oria-loading" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><div>Carregando o Oria…</div></div>
+<script src="oria_chrome.js?v=2"></script>
 <script src="flutter_bootstrap.js?v=27" async></script>
 </body>
 </html>

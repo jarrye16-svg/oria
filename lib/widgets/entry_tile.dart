@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/theme.dart';
 import '../core/formatters.dart';
 import '../core/friendly_error.dart';
+import '../core/request_id.dart';
 import '../core/status.dart';
 import '../models/entry.dart';
 import '../services/entry_service.dart';
@@ -29,6 +30,10 @@ class _EntryTileState extends State<EntryTile> {
   late bool _paid;
   bool _saving = false;
 
+  /// Mesma cópia enquanto não der certo: repetir depois de uma queda não
+  /// cria dois lançamentos no mês seguinte.
+  String _copyRequestId = newRequestId();
+
   @override
   void initState() {
     super.initState();
@@ -39,7 +44,8 @@ class _EntryTileState extends State<EntryTile> {
   void didUpdateWidget(covariant EntryTile oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.entry.id != widget.entry.id || oldWidget.entry.status != widget.entry.status) {
+    if (oldWidget.entry.id != widget.entry.id ||
+        oldWidget.entry.status != widget.entry.status) {
       _paid = widget.entry.isPaid;
     }
   }
@@ -60,7 +66,8 @@ class _EntryTileState extends State<EntryTile> {
       if (confirm) {
         messenger.showSnackBar(
           SnackBar(
-            content: Text(next ? 'Marcado como pago.' : 'Marcado como pendente.'),
+            content:
+                Text(next ? 'Marcado como pago.' : 'Marcado como pendente.'),
           ),
         );
       }
@@ -80,7 +87,11 @@ class _EntryTileState extends State<EntryTile> {
     setState(() => _saving = true);
 
     try {
-      await _service.duplicateEntryToNextMonth(widget.entry);
+      await _service.duplicateEntryToNextMonth(
+        widget.entry,
+        requestId: _copyRequestId,
+      );
+      _copyRequestId = newRequestId();
       messenger.showSnackBar(
         const SnackBar(content: Text('Lançamento copiado para o próximo mês.')),
       );
@@ -176,83 +187,20 @@ class _EntryTileState extends State<EntryTile> {
       decoration: BoxDecoration(
         color: _paid ? OriaTheme.paidSurface : OriaTheme.soft,
         borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: _paid ? OriaTheme.successBorder : OriaTheme.cardBorder),
+        border: Border.all(
+            color: _paid ? OriaTheme.successBorder : OriaTheme.cardBorder),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
         onTap: widget.onTap,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-          child: Row(
-            children: [
-              Checkbox.adaptive(
-                value: _paid,
-                onChanged: _saving ? null : _toggle,
-              ),
-              const SizedBox(width: 2),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.entry.title,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 15,
-                        // Sem risco no nome: riscado parecia "apagado".
-                        // O fundo verde e a etiqueta "Pago" já indicam o status.
-                        color: _paid ? OriaTheme.muted : OriaTheme.text,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      dateLabel(widget.entry.dueDate),
-                      style: TextStyle(color: OriaTheme.muted, fontSize: 12, fontWeight: FontWeight.w600),
-                    ),
-                    if (notes != null && notes.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        notes.split('\n').take(2).join(' • '),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: OriaTheme.muted,
-                          fontSize: 12,
-                          height: 1.25,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    money(widget.entry.amount),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w900,
-                      color: _paid ? OriaTheme.success : OriaTheme.text,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      EntryStatus.label(status),
-                      style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 2),
-              PopupMenuButton<String>(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 300;
+              final details = _entryDetails(notes);
+              final amountAndStatus = _amountAndStatus(status, color);
+              final actions = PopupMenuButton<String>(
                 enabled: !_saving,
                 tooltip: 'Ações',
                 icon: Icon(Icons.more_vert_rounded, color: OriaTheme.muted),
@@ -270,7 +218,9 @@ class _EntryTileState extends State<EntryTile> {
                   PopupMenuItem(
                     value: _paid ? 'pending' : 'paid',
                     child: _ActionMenuItem(
-                      icon: _paid ? Icons.undo_rounded : Icons.check_circle_rounded,
+                      icon: _paid
+                          ? Icons.undo_rounded
+                          : Icons.check_circle_rounded,
                       label: _paid ? 'Marcar pendente' : 'Marcar pago',
                       color: _paid ? OriaTheme.blue : OriaTheme.success,
                     ),
@@ -292,13 +242,134 @@ class _EntryTileState extends State<EntryTile> {
                     ),
                   ),
                 ],
-              ),
-            ],
+              );
+
+              if (compact) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Checkbox.adaptive(
+                          value: _paid,
+                          visualDensity: VisualDensity.compact,
+                          onChanged: _saving ? null : _toggle,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(child: details),
+                        actions,
+                      ],
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 44, top: 8),
+                      child: amountAndStatus,
+                    ),
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Checkbox.adaptive(
+                    value: _paid,
+                    onChanged: _saving ? null : _toggle,
+                  ),
+                  const SizedBox(width: 2),
+                  Expanded(child: details),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        money(widget.entry.amount),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: _paid ? OriaTheme.success : OriaTheme.text,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      _statusChip(status, color),
+                    ],
+                  ),
+                  const SizedBox(width: 2),
+                  actions,
+                ],
+              );
+            },
           ),
         ),
       ),
     );
   }
+
+  Widget _entryDetails(String? notes) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            widget.entry.title,
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 15,
+              // Sem risco no nome: riscado parecia "apagado".
+              // O fundo verde e a etiqueta "Pago" já indicam o status.
+              color: _paid ? OriaTheme.muted : OriaTheme.text,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            dateLabel(widget.entry.dueDate),
+            style: TextStyle(
+              color: OriaTheme.muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          if (notes != null && notes.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              notes.split('\n').take(2).join(' • '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: OriaTheme.muted,
+                fontSize: 12,
+                height: 1.25,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      );
+
+  Widget _amountAndStatus(String status, Color color) => Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Text(
+            money(widget.entry.amount),
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              color: _paid ? OriaTheme.success : OriaTheme.text,
+            ),
+          ),
+          _statusChip(status, color),
+        ],
+      );
+
+  Widget _statusChip(String status, Color color) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: Text(
+          EntryStatus.label(status),
+          style: TextStyle(
+              color: color, fontWeight: FontWeight.w800, fontSize: 11),
+        ),
+      );
 }
 
 class _ActionMenuItem extends StatelessWidget {

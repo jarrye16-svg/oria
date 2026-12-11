@@ -16,6 +16,7 @@ import 'mode_entries_screen.dart';
 import 'month_screen.dart';
 import 'expense_entries_screen.dart';
 import 'settings_screen.dart';
+import '../widgets/scroll_aware_fab.dart';
 
 class ShellScreen extends StatefulWidget {
   final House house;
@@ -39,6 +40,25 @@ class _ShellScreenState extends State<ShellScreen> {
   double _goalContributions = 0;
   String? _error;
   int _loadRequest = 0;
+
+  /// Abas já abertas ficam guardadas (antes cada troca recriava a tela e
+  /// buscava tudo de novo, com a tela vazia nesse meio tempo).
+  final Set<int> _visitedTabs = {0};
+  final Map<int, int> _tabTokens = {};
+
+  /// Último resultado de cada mês já aberto: ao voltar a ele, os dados
+  /// aparecem na hora (com a barra de atualização) enquanto chegam os novos.
+  final Map<String, _MonthData> _monthCache = {};
+
+  final _fab = FabScrollController();
+
+  String _monthKey(DateTime month) => '${month.year}-${month.month}';
+
+  @override
+  void dispose() {
+    _fab.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -69,6 +89,7 @@ class _ShellScreenState extends State<ShellScreen> {
 
       if (!mounted || request != _loadRequest) return;
 
+      _monthCache[_monthKey(month)] = _MonthData(entries, goalContributions);
       setState(() {
         _groups = groups;
         _entries = entries;
@@ -88,8 +109,9 @@ class _ShellScreenState extends State<ShellScreen> {
   void _changeMonth(int delta) {
     setState(() {
       _month = DateTime(_month.year, _month.month + delta, 1);
-      _entries = [];
-      _goalContributions = 0;
+      final cached = _monthCache[_monthKey(_month)];
+      _entries = cached?.entries ?? [];
+      _goalContributions = cached?.goalContributions ?? 0;
     });
     _load();
   }
@@ -225,10 +247,12 @@ class _ShellScreenState extends State<ShellScreen> {
         onRefresh: _load,
         onEditEntry: (entry) => _openEntryForm(entry: entry),
         onAddEntryForCard: _openCardEntryForm,
+        refreshToken: _tabTokens[2] ?? 0,
       ),
       GoalsScreen(
         house: widget.house,
         onRefresh: _load,
+        refreshToken: _tabTokens[3] ?? 0,
       ),
       SettingsScreen(
         house: widget.house,
@@ -243,19 +267,41 @@ class _ShellScreenState extends State<ShellScreen> {
     final showFab = _index != 4 && _index != 2 && _index != 3;
 
     return Scaffold(
-      body: pages[_index],
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _fab.handle,
+        child: IndexedStack(
+          index: _index,
+          children: [
+            for (var i = 0; i < pages.length; i++)
+              _visitedTabs.contains(i) ? pages[i] : const SizedBox.shrink(),
+          ],
+        ),
+      ),
       floatingActionButton: showFab
-          ? FloatingActionButton.extended(
-              onPressed: _onFabPressed,
-              icon: const Icon(Icons.add),
-              label: Text(_fabLabel()),
-              extendedPadding: const EdgeInsets.symmetric(horizontal: 22),
-              elevation: 5,
+          ? ScrollAwareFab(
+              controller: _fab,
+              child: FloatingActionButton.extended(
+                onPressed: _onFabPressed,
+                tooltip: 'Novo lançamento',
+                icon: const Icon(Icons.add),
+                label: Text(_fabLabel()),
+                extendedPadding: const EdgeInsets.symmetric(horizontal: 22),
+                elevation: 5,
+              ),
             )
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
+        onDestinationSelected: (value) => setState(() {
+          // Voltar a uma aba já aberta atualiza os dados dela sem apagar
+          // o que já está na tela.
+          if (_visitedTabs.contains(value) && value != _index) {
+            _tabTokens[value] = (_tabTokens[value] ?? 0) + 1;
+          }
+          _visitedTabs.add(value);
+          _index = value;
+          _fab.show();
+        }),
         destinations: const [
           NavigationDestination(
             icon: OriaIcon(OriaGlyph.home),
@@ -281,4 +327,11 @@ class _ShellScreenState extends State<ShellScreen> {
       ),
     );
   }
+}
+
+class _MonthData {
+  final List<Entry> entries;
+  final double goalContributions;
+
+  const _MonthData(this.entries, this.goalContributions);
 }

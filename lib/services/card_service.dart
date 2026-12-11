@@ -28,6 +28,7 @@ class CardService {
 
   Future<void> upsertCard({
     String? id,
+    required String requestId,
     required String houseId,
     required String name,
     required String ownerName,
@@ -50,7 +51,9 @@ class CardService {
     };
 
     if (id == null) {
-      await withTimeout(supabase.from('financial_cards').insert(payload));
+      // Id gerado no aparelho: repetir depois de um tempo esgotado não
+      // cria um segundo cartão.
+      await insertOnce('financial_cards', requestId, payload);
     } else {
       final rows = await withTimeout(
         supabase

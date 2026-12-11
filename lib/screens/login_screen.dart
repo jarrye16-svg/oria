@@ -32,6 +32,7 @@ class _LoginScreenState extends State<LoginScreen>
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
   final _recoveryCodeController = TextEditingController();
 
   late final AnimationController _controller;
@@ -76,6 +77,7 @@ class _LoginScreenState extends State<LoginScreen>
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     _recoveryCodeController.dispose();
     super.dispose();
   }
@@ -385,15 +387,15 @@ class _LoginScreenState extends State<LoginScreen>
         if (widget.inviteMode) {
           return 'Senha incorreta para este e-mail. Se a pessoa já tinha cadastro, use a senha antiga ou toque em Esqueci minha senha.';
         }
-        return 'E-mail ou senha invalidos.';
+        return 'E-mail ou senha inválidos.';
       }
 
       if (message.contains('email not confirmed')) {
-        return 'E-mail ainda não confirmado no Supabase.';
+        return 'Seu e-mail ainda não foi confirmado. Abra o link que enviamos (confira também o spam) e depois entre.';
       }
 
       if (message.contains('signup disabled')) {
-        return 'Cadastro está desativado no Supabase.';
+        return 'Novos cadastros estão desativados no momento.';
       }
 
       if (message.contains('already registered') ||
@@ -425,13 +427,13 @@ class _LoginScreenState extends State<LoginScreen>
       if (widget.inviteMode) {
         return 'Senha incorreta para este e-mail. Se a pessoa já tinha cadastro, use a senha antiga ou toque em Esqueci minha senha.';
       }
-      return 'E-mail ou senha invalidos.';
+      return 'E-mail ou senha inválidos.';
     }
 
     if (raw.contains('failed to fetch') ||
         raw.contains('xmlhttprequest') ||
         raw.contains('network')) {
-      return 'Falha de conexão com o Supabase.';
+      return 'Não consegui falar com o servidor. Confira sua internet e tente novamente.';
     }
 
     return 'Não consegui concluir agora. Confira os dados e tente novamente.';
@@ -637,6 +639,9 @@ class _LoginCard extends StatelessWidget {
                   labelText: 'Senha',
                   prefixIcon: const Icon(Icons.lock_rounded),
                   suffixIcon: IconButton(
+                    tooltip: state._obscurePassword
+                        ? 'Mostrar senha'
+                        : 'Ocultar senha',
                     onPressed: () => state.updateState(
                       () => state._obscurePassword = !state._obscurePassword,
                     ),
@@ -652,6 +657,25 @@ class _LoginCard extends StatelessWidget {
                     ? 'A senha precisa ter pelo menos 12 caracteres.'
                     : null,
               ),
+            if (!state._recoveryCodeSent && state._creating) ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: state._confirmPasswordController,
+                obscureText: state._obscurePassword,
+                autofillHints: const [AutofillHints.newPassword],
+                onFieldSubmitted: (_) {
+                  if (!state._loading) state._submit();
+                },
+                decoration: const InputDecoration(
+                  labelText: 'Confirmar senha',
+                  prefixIcon: Icon(Icons.lock_outline_rounded),
+                ),
+                validator: (value) =>
+                    value != state._passwordController.text
+                        ? 'As senhas não são iguais.'
+                        : null,
+              ),
+            ],
             if (!state._recoveryCodeSent &&
                 state.widget.inviteMode &&
                 !state._creating) ...[

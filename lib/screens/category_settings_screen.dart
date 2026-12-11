@@ -30,7 +30,8 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
   @override
   void initState() {
     super.initState();
-    _groups = [...widget.groups]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    _groups = [...widget.groups]
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
   }
 
   Future<void> _reloadLocal() async {
@@ -54,8 +55,13 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
           onSubmitted: (_) => Navigator.of(context).pop(controller.text.trim()),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text.trim()), child: const Text('Salvar')),
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () =>
+                  Navigator.of(context).pop(controller.text.trim()),
+              child: const Text('Salvar')),
         ],
       ),
     );
@@ -68,7 +74,8 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
 
     try {
       if (group == null) {
-        await _service.createGroup(houseId: widget.house.id, name: result, kind: kind);
+        await _service.createGroup(
+            houseId: widget.house.id, name: result, kind: kind);
       } else {
         await _service.updateGroup(id: group.id, name: result);
       }
@@ -77,7 +84,9 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não consegui salvar a categoria. Confira se você é administrador da casa.')),
+        const SnackBar(
+            content: Text(
+                'Não consegui salvar a categoria. Confira se você é administrador da casa.')),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -89,10 +98,15 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Remover categoria?'),
-        content: Text('A categoria "${group.name}" será removida. Lançamentos antigos ficam sem categoria.'),
+        content: Text(
+            'A categoria "${group.name}" será removida. Lançamentos antigos ficam sem categoria.'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Remover')),
+          TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar')),
+          FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Remover')),
         ],
       ),
     );
@@ -107,7 +121,9 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não consegui remover. Confira se você é administrador da casa.')),
+        const SnackBar(
+            content: Text(
+                'Não consegui remover. Confira se você é administrador da casa.')),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -130,14 +146,24 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
               title: 'Entradas',
               buttonLabel: 'Nova entrada',
               onAdd: () => _openEditor(kind: EntryType.income),
-              children: incomes.map((g) => _GroupTile(group: g, onEdit: () => _openEditor(group: g, kind: g.kind), onDelete: () => _delete(g))).toList(),
+              children: incomes
+                  .map((g) => _GroupTile(
+                      group: g,
+                      onEdit: () => _openEditor(group: g, kind: g.kind),
+                      onDelete: () => _delete(g)))
+                  .toList(),
             ),
             const SizedBox(height: 16),
             _Section(
               title: 'Contas e gastos',
               buttonLabel: 'Nova categoria',
               onAdd: () => _openEditor(kind: EntryType.expense),
-              children: expenses.map((g) => _GroupTile(group: g, onEdit: () => _openEditor(group: g, kind: g.kind), onDelete: () => _delete(g))).toList(),
+              children: expenses
+                  .map((g) => _GroupTile(
+                      group: g,
+                      onEdit: () => _openEditor(group: g, kind: g.kind),
+                      onDelete: () => _delete(g)))
+                  .toList(),
             ),
           ],
         ),
@@ -171,15 +197,32 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // Em tela estreita, título e botão disputavam a mesma linha e o
+          // título ("Contas e gastos") ficava espremido. Agora o botão desce
+          // para a linha de baixo quando não couber.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              Expanded(child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900))),
-              TextButton.icon(onPressed: onAdd, icon: const Icon(Icons.add_rounded), label: Text(buttonLabel)),
+              Semantics(
+                header: true,
+                child: Text(title,
+                    style: const TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.w900)),
+              ),
+              TextButton.icon(
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(buttonLabel)),
             ],
           ),
           const SizedBox(height: 8),
           if (children.isEmpty)
-            Text('Nenhuma categoria criada.', style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600))
+            Text('Nenhuma categoria criada.',
+                style: TextStyle(
+                    color: OriaTheme.muted, fontWeight: FontWeight.w600))
           else
             ...children,
         ],
@@ -203,12 +246,22 @@ class _GroupTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       contentPadding: EdgeInsets.zero,
-      title: Text(group.name, style: const TextStyle(fontWeight: FontWeight.w800)),
-      subtitle: Text(group.kind == EntryType.income ? 'Entrada' : 'Conta/Gasto'),
+      title:
+          Text(group.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+      subtitle:
+          Text(group.kind == EntryType.income ? 'Entrada' : 'Conta/Gasto'),
       trailing: Wrap(
         children: [
-          IconButton(onPressed: onEdit, icon: const Icon(Icons.edit_rounded)),
-          IconButton(onPressed: onDelete, icon: const Icon(Icons.delete_outline_rounded)),
+          IconButton(
+            onPressed: onEdit,
+            tooltip: 'Editar ${group.name}',
+            icon: const Icon(Icons.edit_rounded),
+          ),
+          IconButton(
+            onPressed: onDelete,
+            tooltip: 'Apagar ${group.name}',
+            icon: const Icon(Icons.delete_outline_rounded),
+          ),
         ],
       ),
     );

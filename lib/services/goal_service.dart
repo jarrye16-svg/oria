@@ -18,6 +18,7 @@ class GoalService {
 
   Future<void> upsertGoal({
     String? id,
+    required String requestId,
     required String houseId,
     required String name,
     required double targetAmount,
@@ -43,7 +44,7 @@ class GoalService {
     };
 
     if (id == null) {
-      await withTimeout(supabase.from('goals').insert(payload));
+      await insertOnce('goals', requestId, payload);
     } else {
       final rows = await withTimeout(
         supabase.from('goals').update(payload).eq('id', id).select('id'),
@@ -56,6 +57,7 @@ class GoalService {
       'Este porquinho não existe mais. Atualize a lista.';
 
   Future<void> addMovement({
+    required String requestId,
     required String houseId,
     required String goalId,
     required double amount,
@@ -67,13 +69,15 @@ class GoalService {
         !['deposit', 'withdraw'].contains(kind)) {
       throw ArgumentError('Movimentação inválida.');
     }
-    await withTimeout(supabase.from('goal_movements').insert({
+    // Id gerado no aparelho: repetir depois de um tempo esgotado não
+    // credita o mesmo aporte duas vezes.
+    await insertOnce('goal_movements', requestId, {
       'house_id': houseId,
       'goal_id': goalId,
       'amount': amount,
       'kind': kind,
       'note': note.trim().isEmpty ? null : note.trim(),
-    }));
+    });
   }
 
   Future<void> deleteGoal(String id) async {

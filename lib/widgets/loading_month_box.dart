@@ -12,31 +12,49 @@ class LoadingMonthBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
-      decoration: BoxDecoration(
-        color: OriaTheme.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: OriaTheme.cardBorder),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2.6),
+    return LoadingBox(label: 'Carregando ${monthLabel(month)}...');
+  }
+}
+
+/// Caixa "Carregando ..." com indicador circular, no lugar de tela em branco.
+class LoadingBox extends StatelessWidget {
+  final String label;
+
+  const LoadingBox({super.key, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      label: label,
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
+          decoration: BoxDecoration(
+            color: OriaTheme.surface,
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: OriaTheme.cardBorder),
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              'Carregando ${monthLabel(month)}...',
-              style: TextStyle(
-                color: OriaTheme.text,
-                fontWeight: FontWeight.w700,
+          child: Row(
+            children: [
+              const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.6),
               ),
-            ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: OriaTheme.text,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

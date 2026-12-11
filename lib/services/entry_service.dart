@@ -32,7 +32,7 @@ class EntryService {
     required String name,
     required String kind,
   }) async {
-    final data = await supabase
+    final data = await withTimeout(supabase
         .from('entry_groups')
         .insert({
           'house_id': houseId,
@@ -43,7 +43,7 @@ class EntryService {
           'is_default': false,
         })
         .select()
-        .single();
+        .single());
 
     return EntryGroup.fromMap(Map<String, dynamic>.from(data as Map));
   }
@@ -354,14 +354,19 @@ class EntryService {
     ensureChanged(rows, _missingEntryMessage);
   }
 
-  Future<void> duplicateEntryToNextMonth(Entry entry) async {
+  /// [requestId] é gerado no aparelho: repetir a cópia depois de um tempo
+  /// esgotado não cria um segundo lançamento no mês seguinte.
+  Future<void> duplicateEntryToNextMonth(
+    Entry entry, {
+    required String requestId,
+  }) async {
     final sourceMonth = monthStart(entry.competenceMonth);
     final targetMonth = nextMonth(sourceMonth);
     final targetDueDate = entry.dueDate == null
         ? null
         : _sameDayNextMonth(entry.dueDate, targetMonth);
 
-    await withTimeout(supabase.from('entries').insert({
+    await insertOnce('entries', requestId, {
       'house_id': entry.houseId,
       'group_id': entry.groupId,
       'title': entry.title.trim(),
@@ -378,7 +383,7 @@ class EntryService {
       'goal_id': entry.goalId,
       'paid_at': null,
       'paid_by': null,
-    }));
+    });
   }
 
   /// Apaga e confirma que a linha saiu do banco. Se nenhuma linha foi

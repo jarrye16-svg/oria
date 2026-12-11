@@ -10,6 +10,7 @@ import '../models/house.dart';
 import '../services/entry_service.dart';
 import '../widgets/entry_tile.dart';
 import '../widgets/month_header.dart';
+import '../widgets/scroll_aware_fab.dart';
 
 class ModeEntriesScreen extends StatefulWidget {
   final House house;
@@ -50,6 +51,14 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
   late DateTime _month;
   late List<Entry> _entries;
   bool _loading = false;
+  int _reloadRequest = 0;
+  final _fab = FabScrollController();
+
+  @override
+  void dispose() {
+    _fab.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -60,6 +69,9 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
 
   Future<void> _reloadLocal([int delta = 0]) async {
     if (!mounted || (_loading && delta != 0)) return;
+    // Cada recarga tem um número: só a mais recente atualiza a tela. Antes,
+    // uma recarga pedida durante outra era ignorada e a lista ficava velha.
+    final request = ++_reloadRequest;
     final target = DateTime(_month.year, _month.month + delta);
     setState(() => _loading = true);
 
@@ -69,7 +81,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
         month: target,
       );
 
-      if (!mounted) return;
+      if (!mounted || request != _reloadRequest) return;
 
       setState(() {
         _entries = latest;
@@ -81,7 +93,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
       if (delta > 0) widget.onNextMonth();
       if (delta == 0) await widget.onRefresh();
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _reloadRequest) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -120,12 +132,17 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
       appBar: AppBar(
         title: Text(_simpleModeLabel(widget.mode)),
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _loading ? null : _add,
-        icon: const Icon(Icons.add),
-        label: Text('Nova ${_newLabel(widget.mode)}'),
+      floatingActionButton: ScrollAwareFab(
+        controller: _fab,
+        child: FloatingActionButton.extended(
+          onPressed: _loading ? null : _add,
+          icon: const Icon(Icons.add),
+          label: Text('Nova ${_newLabel(widget.mode)}'),
+        ),
       ),
-      body: SafeArea(
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _fab.handle,
+        child: SafeArea(
         child: RefreshIndicator(
           onRefresh: _reloadLocal,
           child: ListView(
@@ -253,6 +270,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
                   (entry) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: EntryTile(
+                      key: ValueKey(entry.id),
                       entry: entry,
                       onChanged: _reloadLocal,
                       onTap: () => _edit(entry),
@@ -262,6 +280,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
@@ -286,7 +305,7 @@ class _ModeEntriesScreenState extends State<ModeEntriesScreen> {
       case EntryMode.goalContribution:
         return 'aporte';
       default:
-        return 'conta';
+        return 'despesa';
     }
   }
 

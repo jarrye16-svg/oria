@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app/theme.dart';
+import '../core/friendly_error.dart';
 import '../services/house_service.dart';
+import '../services/supabase_service.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_logo.dart';
 import 'join_link_screen.dart';
@@ -83,24 +85,68 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _error = null;
     });
 
+    // Casas que a pessoa já tinha antes deste pedido: depois de uma falha,
+    // uma casa nova com o mesmo nome prova que a criação chegou ao banco.
+    Set<String>? before;
+    try {
+      before = (await withTimeout(_service.getMyHouses()))
+          .map((house) => house.id)
+          .toSet();
+    } catch (_) {
+      before = null;
+    }
+
+    var created = false;
     try {
       await _service.createHouseWithDefaults(name);
+      created = true;
       await widget.onCreated();
-    } on TimeoutException {
+    } catch (error) {
+      // true: a casa existe; false: conferido que não existe; null: não deu
+      // para conferir (aí não dá para dizer que é seguro repetir).
+      final appeared = (!created && before != null)
+          ? await _houseAppeared(name, before)
+          : null;
+      if (appeared == true) {
+        // A resposta se perdeu no caminho, mas a casa existe: segue em
+        // frente em vez de pedir uma nova tentativa (que criaria outra).
+        try {
+          await widget.onCreated();
+          return;
+        } catch (_) {
+          created = true;
+        }
+      }
       if (!mounted) return;
       setState(
-        () => _error =
-            'A conexão demorou demais e a casa pode ter sido criada. '
-            'Recarregue o Oria e confira antes de tentar de novo.',
-      );
-    } catch (_) {
-      if (!mounted) return;
-      setState(
-        () => _error = 'Não consegui criar a casa agora. Confira sua conexão e tente novamente.',
+        () => _error = created
+            ? 'A casa foi criada, mas não consegui abri-la agora. '
+                'Recarregue o Oria para entrar nela; não crie outra.'
+            : appeared == false
+                ? 'A casa não foi criada. ${friendlyError(error)}'
+                : 'A conexão falhou e a casa pode ter sido criada. '
+                    'Recarregue o Oria e confira antes de tentar de novo.',
       );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<bool?> _houseAppeared(String name, Set<String> before) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final houses = await withTimeout(_service.getMyHouses());
+        final target = name.trim().toLowerCase();
+        return houses.any(
+          (house) =>
+              !before.contains(house.id) &&
+              house.name.trim().toLowerCase() == target,
+        );
+      } catch (_) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
+    }
+    return null;
   }
 
   Future<void> _join() async {

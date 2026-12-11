@@ -12,4 +12,11 @@
     if (document.body) document.body.style.backgroundColor = color;
   }
   window.oriaSetChrome = setChrome;
+
+  // Remove o aviso "Carregando o Oria…" do index.html quando o app desenha
+  // a primeira tela.
+  window.oriaHideLoading = function () {
+    var el = document.getElementById('oria-loading');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  };
 })();

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app/oria_app.dart';
 import 'app/theme.dart';
 import 'app/theme_controller.dart';
+import 'core/browser_chrome.dart';
 import 'core/supabase_config.dart';
 
 Future<void> main() async {
@@ -31,6 +32,7 @@ Future<void> main() async {
   );
 
   runApp(const OriaApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) => hideStartupLoading());
 }
 
 class MissingConfigApp extends StatelessWidget {
