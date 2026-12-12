@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../app/theme.dart';
 import '../core/formatters.dart';
 import '../core/friendly_error.dart';
+import '../core/quick_entry.dart';
 import '../core/request_id.dart';
 import '../core/status.dart';
 import '../models/entry.dart';
@@ -17,6 +18,8 @@ import '../models/oria_card.dart';
 import '../services/auth_service.dart';
 import '../services/card_service.dart';
 import '../services/entry_service.dart';
+import '../services/entry_voice_stub.dart'
+    if (dart.library.js_interop) '../services/entry_voice_web.dart' as voice;
 import '../services/goal_service.dart';
 import '../widgets/form_error_banner.dart';
 
@@ -95,6 +98,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   bool _isInstallmentPlan = false;
   bool _saving = false;
   String? _saveError;
+  bool _quickCredit = false;
+  bool _loadingCards = true;
+  bool _cardsUnavailable = false;
+  int _cardPickerRevision = 0;
   final String _requestId = newRequestId();
   final List<String> _installmentRequestIds = [];
 
@@ -112,6 +119,18 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
   bool get _incomeToGoal => _isIncome && _incomeDestination == 'goal';
 
   bool get _modeLocked => widget.initialMode != null || widget.entry != null;
+
+  String get _cardHelp {
+    if (_loadingCards) return 'Carregando os cartões da casa…';
+    if (_cardsUnavailable) return 'Não consegui carregar os cartões da casa.';
+    if (!_quickCredit || _cardId != null) {
+      return 'A compra será vinculada à fatura deste cartão.';
+    }
+    if (_cards.any((card) => card.isActive)) {
+      return 'Escolha em qual cartão lançar a compra.';
+    }
+    return 'Cadastre um cartão ativo na aba Cartões.';
+  }
 
   String get _currentUserLabel {
     final user = _auth.currentUser;
@@ -149,23 +168,82 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     _dueDate = entry?.dueDate;
     _isRecurring = entry?.isRecurring ?? false;
 
-    _loadAux();
+    _loadCards();
+    _loadGoals();
   }
 
-  Future<void> _loadAux() async {
+  Future<void> _loadCards() async {
     try {
       final cards = await _cardService.getCards(widget.house.id);
-      final goals = await _goalService.getGoals(widget.house.id);
-
       if (!mounted) return;
-
       setState(() {
         _cards = cards;
+        _loadingCards = false;
+        if (_quickCredit) {
+          if (_cardId == null) _suggestOwnCard();
+        } else {
+          _cardId ??= cards.isEmpty ? null : cards.first.id;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadingCards = false;
+        _cardsUnavailable = true;
+      });
+    }
+  }
+
+  Future<void> _loadGoals() async {
+    try {
+      final goals = await _goalService.getGoals(widget.house.id);
+      if (!mounted) return;
+      setState(() {
         _goals = goals;
-        _cardId ??= cards.isEmpty ? null : cards.first.id;
         _goalId ??= goals.isEmpty ? null : goals.first.id;
       });
     } catch (_) {}
+  }
+
+  void _suggestOwnCard() {
+    final name = normalizeCardOwner(
+      '${_auth.currentUser?.userMetadata?['full_name'] ?? ''}',
+    );
+    if (name.isEmpty || name == 'casa') return;
+    final own = _cards
+        .where(
+          (card) => card.isActive && normalizeCardOwner(card.ownerName) == name,
+        )
+        .toList();
+    if (own.length == 1) {
+      _cardId = own.single.id;
+      _cardPickerRevision++;
+    }
+  }
+
+  Future<void> _openQuickEntry() async {
+    final draft = await showDialog<QuickEntry>(
+      context: context,
+      builder: (_) => const _QuickEntryDialog(),
+    );
+    if (draft == null || !mounted) return;
+    if (draft.payment != QuickPayment.unspecified) {
+      _changeMode(draft.payment == QuickPayment.credit
+          ? EntryMode.cardInvoice
+          : EntryMode.fixedExpense);
+    }
+    setState(() {
+      if (draft.title.isNotEmpty) _titleController.text = draft.title;
+      _amountController.text = formatMoneyInputValue(draft.amount);
+      _saveError = null;
+      if (_isCard) {
+        _quickCredit = true;
+        _cardId = null;
+        _cardPickerRevision++;
+        _suggestOwnCard();
+      }
+      if (draft.payment == QuickPayment.immediate) _status = EntryStatus.paid;
+    });
   }
 
   @override
@@ -465,7 +543,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
         _status = _defaultStatusForMode(mode);
       }
       _groupId = _defaultGroupId(_type, mode);
-      if (mode == EntryMode.cardInvoice && _cards.isNotEmpty)
+      if (mode == EntryMode.cardInvoice && _cards.isNotEmpty && !_quickCredit)
         _cardId ??= _cards.first.id;
       if (mode == EntryMode.goalContribution && _goals.isNotEmpty)
         _goalId ??= _goals.first.id;
@@ -525,6 +603,14 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 ),
                 const SizedBox(height: 16),
 
+                if (!_modeLocked) ...[
+                  OutlinedButton.icon(
+                    onPressed: _saving ? null : _openQuickEntry,
+                    icon: const Icon(Icons.mic_none_rounded),
+                    label: const Text('Lançar por voz ou frase'),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 if (_modeLocked)
                   _LockedModeInfo(mode: _mode)
                 else
@@ -651,14 +737,17 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
                 if (_isCard) ...[
                   DropdownButtonFormField<String?>(
+                    key: ValueKey(_cardPickerRevision),
                     initialValue: _cardId,
-                    decoration: const InputDecoration(
+                    isExpanded: true,
+                    decoration: InputDecoration(
                       labelText: 'Cartão lançado',
-                      helperText:
-                          'A compra será vinculada à fatura deste cartão.',
-                      prefixIcon: OriaIcon(OriaGlyph.cards),
+                      helperText: _cardHelp,
+                      helperMaxLines: 2,
+                      prefixIcon: const OriaIcon(OriaGlyph.cards),
                     ),
                     items: _cards
+                        .where((card) => !_quickCredit || card.isActive)
                         .map(
                           (card) => DropdownMenuItem<String?>(
                             value: card.id,
@@ -879,6 +968,111 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       default:
         return 'Ex.: Luz, internet, aluguel';
     }
+  }
+}
+
+class _QuickEntryDialog extends StatefulWidget {
+  const _QuickEntryDialog();
+
+  @override
+  State<_QuickEntryDialog> createState() => _QuickEntryDialogState();
+}
+
+class _QuickEntryDialogState extends State<_QuickEntryDialog> {
+  final _phrase = TextEditingController();
+  bool _listening = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    if (_listening) voice.cancelEntryListening();
+    _phrase.dispose();
+    super.dispose();
+  }
+
+  Future<void> _listen() async {
+    setState(() {
+      _listening = true;
+      _error = null;
+    });
+    String result;
+    try {
+      result = await voice.listenForEntry();
+    } catch (_) {
+      result = '';
+    }
+    if (!mounted) return;
+    setState(() {
+      _listening = false;
+      if (result.trim().isEmpty) {
+        _error =
+            'Não consegui ouvir. Confira a permissão do microfone ou use o ditado do teclado.';
+      } else {
+        _phrase.text = result.trim();
+      }
+    });
+  }
+
+  void _apply() {
+    final draft = QuickEntry.parse(_phrase.text);
+    if (draft == null) {
+      setState(() => _error =
+          'Informe um único valor em números. Ex.: crédito 88,90 mercado.');
+      return;
+    }
+    Navigator.of(context).pop(draft);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canListen = voice.voiceAvailable;
+    return AlertDialog(
+      title: const Text('Lançamento rápido'),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (canListen) ...[
+            Text(_listening
+                ? 'Ouvindo… diga o valor e o que comprou.'
+                : 'O navegador pode usar um serviço online para transcrever. O Oria não guarda o áudio.'),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _listening ? null : _listen,
+              icon: const Icon(Icons.mic_rounded),
+              label: Text(_listening ? 'Ouvindo…' : 'Falar agora'),
+            ),
+          ] else
+            const Text('Você pode usar o microfone do teclado para ditar.'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _phrase,
+            enabled: !_listening,
+            maxLength: 180,
+            maxLines: 2,
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: const InputDecoration(
+              labelText: 'O que você comprou?',
+              hintText: 'Crédito 88,90 mercado',
+            ),
+          ),
+          if (_error != null) Semantics(liveRegion: true, child: Text(_error!)),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: _listening ? null : _apply,
+          child: const Text('Revisar lançamento'),
+        ),
+      ],
+    );
   }
 }
 
