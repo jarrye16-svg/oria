@@ -70,6 +70,24 @@ class _PurchaseSimulationState extends State<PurchaseSimulation> {
                   errorText: _input.isEmpty || valid
                       ? null
                       : 'Confira o preço e o número de parcelas.')),
+          if (_input.isEmpty) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Teste uma decisão',
+                        style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 6),
+                    const Text(
+                        'Digite um preço para ver quanto a compra reduz a previsão do mês. Em compras parceladas, confira o impacto das próximas parcelas antes de decidir.'),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           DropdownButtonFormField<int>(
               initialValue: _count,

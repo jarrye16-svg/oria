@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/house.dart';
 import '../services/auth_service.dart';
@@ -47,8 +48,7 @@ class _AuthGateState extends State<AuthGate> {
   int _loadVersion = 0;
   final String? _inviteToken = Uri.base.queryParameters['invite'];
   final String? _joinToken = Uri.base.queryParameters['join'];
-  bool _passwordResetMode =
-      Uri.base.queryParameters['reset'] == '1' ||
+  bool _passwordResetMode = Uri.base.queryParameters['reset'] == '1' ||
       Uri.base.fragment.contains('type=recovery');
   bool _inviteHandled = false;
   bool _joinHandled = false;
@@ -77,6 +77,7 @@ class _AuthGateState extends State<AuthGate> {
   Future<void> _loadHouse() async {
     final version = ++_loadVersion;
     final currentSession = _auth.currentSession;
+    final wasAddingHouse = _addingHouse;
 
     if (currentSession == null) {
       if (!mounted) return;
@@ -102,16 +103,39 @@ class _AuthGateState extends State<AuthGate> {
 
     try {
       final houses = await _houseService.getMyHouses().timeout(
-        widget.loadTimeout,
-      );
+            widget.loadTimeout,
+          );
+      House? rememberedHouse;
+      final canResumeLastHouse =
+          !wasAddingHouse && _inviteToken == null && _joinToken == null;
+      if (houses.length > 1 && canResumeLastHouse) {
+        try {
+          final preferences = await SharedPreferences.getInstance();
+          final id = preferences.getString(
+            'oria.lastHouse.${currentSession.user.id}',
+          );
+          for (final house in houses) {
+            if (house.id == id) {
+              rememberedHouse = house;
+              break;
+            }
+          }
+        } catch (_) {
+          // Preferir mostrar a escolha a impedir a abertura do app.
+        }
+      }
       if (!mounted || version != _loadVersion) return;
+      final selected = houses.length == 1 ? houses.first : rememberedHouse;
       setState(() {
         _houses = houses;
-        _house = houses.length == 1 ? houses.first : null;
-        _showHouseSelection = houses.length > 1;
+        _house = selected;
+        _showHouseSelection = houses.length > 1 && selected == null;
         _addingHouse = false;
         _loading = false;
       });
+      if (selected != null) {
+        await _rememberHouse(currentSession.user.id, selected.id);
+      }
     } catch (_) {
       if (!mounted || version != _loadVersion) return;
       setState(() {
@@ -123,6 +147,25 @@ class _AuthGateState extends State<AuthGate> {
         _loadFailed = true;
       });
     }
+  }
+
+  Future<void> _rememberHouse(String userId, String houseId) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.setString('oria.lastHouse.$userId', houseId);
+    } catch (_) {
+      // O app continua funcionando; sem preferência, a pessoa escolhe a casa.
+    }
+  }
+
+  Future<void> _selectHouse(House house) async {
+    final userId = _session?.user.id;
+    if (!mounted) return;
+    setState(() {
+      _house = house;
+      _showHouseSelection = false;
+    });
+    if (userId != null) await _rememberHouse(userId, house.id);
   }
 
   @override
@@ -198,10 +241,7 @@ class _AuthGateState extends State<AuthGate> {
       return HouseSelectionScreen(
         houses: _houses,
         selectedHouseId: _house?.id,
-        onSelected: (house) => setState(() {
-          _house = house;
-          _showHouseSelection = false;
-        }),
+        onSelected: _selectHouse,
         onAddHouse: () => setState(() {
           _showHouseSelection = false;
           _addingHouse = true;

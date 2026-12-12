@@ -211,6 +211,32 @@ class _MembersScreenState extends State<MembersScreen> {
 
   Future<void> _changeRole(HouseMemberInfo member) async {
     final nextRole = member.role == 'admin' ? 'member' : 'admin';
+    final person = member.fullName?.trim().isNotEmpty == true
+        ? member.fullName!.trim()
+        : member.email;
+    final makingAdmin = nextRole == 'admin';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(makingAdmin ? 'Tornar administrador?' : 'Tornar membro?'),
+        content: Text(
+          makingAdmin
+              ? '$person poderá convidar e remover pessoas, alterar permissões e gerenciar categorias desta casa.'
+              : '$person continuará vendo e usando os dados financeiros da casa, mas perderá a permissão para gerenciar pessoas, convites e categorias.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(makingAdmin ? 'Tornar admin' : 'Tornar membro'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
 
     setState(() => _saving = true);
 
@@ -240,7 +266,10 @@ class _MembersScreenState extends State<MembersScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Remover membro?'),
-        content: Text('Isso remove o acesso de ${member.email} a esta casa.'),
+        content: Text(
+          'Isso remove o acesso de ${member.email} a esta casa. '
+          'O histórico financeiro permanece para os outros membros; a conta da pessoa não é excluída.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -248,6 +277,10 @@ class _MembersScreenState extends State<MembersScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: OriaTheme.danger,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Remover'),
           ),
         ],
@@ -319,9 +352,8 @@ class _MembersScreenState extends State<MembersScreen> {
                 code: _joinCode,
                 onGenerate: _createJoinCode,
                 joinLink: _lastJoinLink,
-                onCopyCode: _lastJoinLink == null
-                    ? null
-                    : () => _copy(_lastJoinLink!),
+                onCopyCode:
+                    _lastJoinLink == null ? null : () => _copy(_lastJoinLink!),
               ),
               const SizedBox(height: 14),
               _InviteCard(
@@ -620,25 +652,53 @@ class _MembersCard extends StatelessWidget {
                   '${member.email} • ${member.role == 'admin' ? 'Administrador' : 'Membro'}${isSelf ? ' • você' : ''}',
                 ),
                 trailing: canManage
-                    ? PopupMenuButton<String>(
-                        onSelected: (value) {
-                          if (value == 'role') onChangeRole(member);
-                          if (value == 'remove') onRemove(member);
-                        },
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: 'role',
-                            child: Text(
-                              member.role == 'admin'
-                                  ? 'Tornar membro'
-                                  : 'Tornar admin',
+                    ? IconButton(
+                        tooltip: 'Ações de ${member.fullName ?? member.email}',
+                        icon: const Icon(Icons.more_vert_rounded),
+                        onPressed: () async {
+                          // A folha inferior não cobre nome/e-mail, inclusive
+                          // em telas pequenas e no tema escuro.
+                          final action = await showModalBottomSheet<String>(
+                            context: context,
+                            useSafeArea: true,
+                            builder: (context) => SafeArea(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ListTile(
+                                    leading: Icon(
+                                      member.role == 'admin'
+                                          ? Icons.person_outline_rounded
+                                          : Icons.admin_panel_settings_outlined,
+                                    ),
+                                    title: Text(
+                                      member.role == 'admin'
+                                          ? 'Tornar membro'
+                                          : 'Tornar admin',
+                                    ),
+                                    onTap: () =>
+                                        Navigator.of(context).pop('role'),
+                                  ),
+                                  ListTile(
+                                    leading: Icon(
+                                      Icons.person_remove_outlined,
+                                      color: OriaTheme.danger,
+                                    ),
+                                    title: Text(
+                                      'Remover acesso',
+                                      style: TextStyle(color: OriaTheme.danger),
+                                    ),
+                                    onTap: () =>
+                                        Navigator.of(context).pop('remove'),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const PopupMenuItem(
-                            value: 'remove',
-                            child: Text('Remover acesso'),
-                          ),
-                        ],
+                          );
+                          if (!context.mounted || action == null) return;
+                          if (action == 'role') onChangeRole(member);
+                          if (action == 'remove') onRemove(member);
+                        },
                       )
                     : null,
               );
@@ -704,7 +764,7 @@ class _InvitesCard extends StatelessWidget {
                   invite.email,
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
-                subtitle: const Text('Link de convite ativo'),
+                subtitle: Text(_inviteExpiryLabel(invite.expiresAt)),
                 trailing: Wrap(
                   children: [
                     IconButton(
@@ -725,6 +785,16 @@ class _InvitesCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _inviteExpiryLabel(DateTime? expiresAt) {
+  if (expiresAt == null) return 'Link ativo • uso único';
+  final remaining = expiresAt.difference(DateTime.now());
+  if (remaining.isNegative || remaining == Duration.zero) {
+    return 'Link expirado • atualize os convites';
+  }
+  final minutes = remaining.inMinutes;
+  return 'Expira em ${minutes < 1 ? 'menos de 1' : minutes} min • uso único';
 }
 
 class _NoticeCard extends StatelessWidget {

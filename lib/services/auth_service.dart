@@ -72,8 +72,42 @@ class AuthService {
     );
   }
 
+  Future<AuthResponse> verifySignUpCode({
+    required String email,
+    required String code,
+  }) async {
+    final response = await supabase.auth.verifyOTP(
+      type: OtpType.signup,
+      email: email.trim().toLowerCase(),
+      token: code.trim(),
+    );
+    if (response.session == null || response.user == null) {
+      throw const AuthException('O código não criou uma sessão válida.');
+    }
+    return response;
+  }
+
+  Future<void> resendSignUpCode({required String email}) async {
+    await supabase.auth.resend(
+      type: OtpType.signup,
+      email: email.trim().toLowerCase(),
+    );
+  }
+
   Future<void> updatePassword(String password) async {
     await supabase.auth.updateUser(UserAttributes(password: password));
+  }
+
+  Future<void> updateProfile({required String name, String? password}) async {
+    final user = currentUser;
+    if (user == null)
+      throw const AuthException('Entre novamente para editar sua conta.');
+    await supabase.auth.updateUser(
+      UserAttributes(
+        data: {...?user.userMetadata, 'full_name': name.trim()},
+        password: password,
+      ),
+    );
   }
 
   /// Entra com a conta Google.

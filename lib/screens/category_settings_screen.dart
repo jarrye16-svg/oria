@@ -94,12 +94,27 @@ class _CategorySettingsScreenState extends State<CategorySettingsScreen> {
   }
 
   Future<void> _delete(EntryGroup group) async {
+    int usageCount;
+    try {
+      usageCount = await _service.getGroupUsageCount(group.id);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+                'Não consegui conferir os lançamentos desta categoria. Tente novamente antes de remover.'),
+          ),
+        );
+      }
+      return;
+    }
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Remover categoria?'),
-        content: Text(
-            'A categoria "${group.name}" será removida. Lançamentos antigos ficam sem categoria.'),
+        content: Text(usageCount == 0
+            ? 'A categoria "${group.name}" será removida.'
+            : 'A categoria "${group.name}" está em uso por $usageCount lançamento(s) desta casa. Se remover, eles continuam salvos e passam para “Sem grupo”.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(context).pop(false),

@@ -3,6 +3,16 @@ import '../models/goal.dart';
 import 'supabase_service.dart';
 
 class GoalService {
+  Future<List<Map<String, dynamic>>> getMovements(String goalId) async {
+    final data = await supabase
+        .from('goal_movements')
+        .select('amount, kind, note, created_at')
+        .eq('goal_id', goalId)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return data.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
   Future<List<Goal>> getGoals(String houseId) async {
     final data = await supabase
         .from('goals')

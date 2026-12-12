@@ -1,10 +1,39 @@
 import '../core/formatters.dart';
+import '../core/recurrence_id.dart';
 import '../core/status.dart';
 import '../models/entry.dart';
 import '../models/entry_group.dart';
 import 'supabase_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class EntryService {
+  Future<Set<String>> getExistingEntryIds(
+    String houseId,
+    Iterable<String> ids,
+  ) async {
+    final requested = ids.toList();
+    final found = <String>{};
+    for (var start = 0; start < requested.length; start += 200) {
+      final batch = requested.skip(start).take(200).toList();
+      final rows = await supabase
+          .from('entries')
+          .select('id')
+          .eq('house_id', houseId)
+          .inFilter('id', batch);
+      found.addAll(rows.map((row) => '${row['id']}'));
+    }
+    return found;
+  }
+
+  Future<int> getGroupUsageCount(String groupId) async {
+    final response = await supabase
+        .from('entries')
+        .select('id')
+        .eq('group_id', groupId)
+        .count(CountOption.exact);
+    return response.count;
+  }
+
   Future<void> restoreEntries(
     String houseId,
     List<Map<String, dynamic>> rows,
@@ -284,13 +313,16 @@ class EntryService {
     ].join('|');
   }
 
-  Future<int> generateNextMonth({
+  /// O mesmo lançamento recorrente sempre recebe o mesmo ID no próximo mês.
+  /// Assim, dois celulares abrindo a casa ao mesmo tempo não criam duplicatas.
+  /// Mostra exatamente os lançamentos recorrentes que ainda não existem no
+  /// mês seguinte. A consulta é somente leitura.
+  Future<List<Entry>> previewNextMonth({
     required String houseId,
     required DateTime currentMonth,
   }) async {
     final sourceMonth = monthStart(currentMonth);
     final targetMonth = nextMonth(sourceMonth);
-
     final sourceEntries = await getEntries(
       houseId: houseId,
       month: sourceMonth,
@@ -299,20 +331,39 @@ class EntryService {
       houseId: houseId,
       month: targetMonth,
     );
-
     final existing = targetEntries.map(_recurrenceKey).toSet();
-    final payloads = <Map<String, dynamic>>[];
+    final preview = <Entry>[];
 
     for (final entry in sourceEntries) {
       if (!entry.isRecurring || !entry.countsInPlanned) continue;
-      // A fatura soma apenas os lançamentos do próprio mês.
+      // Compras de cartão e parcelas já lançadas não são recorrência.
       if (entry.isExpense &&
           (entry.cardId != null || entry.mode == EntryMode.cardInvoice)) {
         continue;
       }
-      if (!existing.add(_recurrenceKey(entry))) continue;
+      if (existing.add(_recurrenceKey(entry))) preview.add(entry);
+    }
+    return preview;
+  }
 
-      payloads.add({
+  Future<int> generateNextMonth({
+    required String houseId,
+    required DateTime currentMonth,
+  }) async {
+    final sourceMonth = monthStart(currentMonth);
+    final targetMonth = nextMonth(sourceMonth);
+
+    final entries = await previewNextMonth(
+      houseId: houseId,
+      currentMonth: currentMonth,
+    );
+    final payloads = entries.map((entry) {
+      return {
+        'id': recurrenceEntryId(
+          houseId: houseId,
+          sourceEntryId: entry.id,
+          targetMonth: isoDate(targetMonth),
+        ),
         'house_id': houseId,
         'group_id': entry.groupId,
         'title': entry.title.trim(),
@@ -329,12 +380,14 @@ class EntryService {
         'mode': entry.mode,
         'card_id': entry.cardId,
         'goal_id': entry.goalId,
-      });
-    }
+      };
+    }).toList();
 
     if (payloads.isEmpty) return 0;
 
-    await withTimeout(supabase.from('entries').insert(payloads));
+    await withTimeout(
+      supabase.from('entries').upsert(payloads, ignoreDuplicates: true),
+    );
     return payloads.length;
   }
 

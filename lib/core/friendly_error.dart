@@ -35,6 +35,9 @@ String friendlyError(Object error) {
   if (error is TimeoutException) return timeoutErrorMessage;
   if (error is NothingChangedException) return error.message;
   final text = error.toString().toLowerCase();
+  if (text.contains('oria_plan_required')) {
+    return 'O período de teste terminou. Seus dados continuam disponíveis; veja os planos para voltar a editar.';
+  }
   if (text.contains('saldo insuficiente'))
     return 'Saldo insuficiente no porquinho para concluir esta alteração.';
   if (text.contains('conciliada'))

@@ -104,6 +104,29 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
   Future<void> _setAllPaid(bool paid) async {
     if (_entries.isEmpty) return;
 
+    if (!paid) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Reabrir fatura?'),
+          content: const Text(
+            'As compras voltarão a aparecer como pendentes e o total pago desta fatura será recalculado. Nenhum lançamento será apagado.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Reabrir fatura'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
     setState(() => _saving = true);
 
     try {

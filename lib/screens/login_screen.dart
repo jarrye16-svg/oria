@@ -44,7 +44,10 @@ class _LoginScreenState extends State<LoginScreen>
   bool _obscurePassword = true;
   bool _successMessage = false;
   bool _recoveryCodeSent = false;
+  bool _signupCodeSent = false;
   String? _message;
+
+  bool get _verificationCodeSent => _recoveryCodeSent || _signupCodeSent;
 
   @override
   void initState() {
@@ -132,6 +135,10 @@ class _LoginScreenState extends State<LoginScreen>
 
   Future<void> _submit() async {
     if (_loading) return;
+    if (_signupCodeSent) {
+      await _verifySignUpCode();
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
 
     FocusScope.of(context).unfocus();
@@ -151,15 +158,22 @@ class _LoginScreenState extends State<LoginScreen>
         );
 
         if (response.session != null) {
-          await widget.onLoggedIn();
+          await _auth.signOut();
+          if (!mounted) return;
+          setState(() {
+            _message =
+                'A confirmação por código ainda não está ativada para o cadastro. Tente novamente mais tarde.';
+            _successMessage = false;
+          });
           return;
         }
 
         if (!mounted) return;
         setState(() {
           _successMessage = true;
-          _message = 'Confira seu e-mail para confirmar o cadastro. Depois entre com sua senha.';
-          _creating = false;
+          _signupCodeSent = true;
+          _message =
+              'Enviamos um código de confirmação. Confira sua caixa de entrada e o spam.';
         });
       } else {
         await _auth.signIn(
@@ -184,10 +198,68 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
+  Future<void> _verifySignUpCode() async {
+    if (_loading) return;
+    final email = _emailController.text.trim();
+    final code = _recoveryCodeController.text.trim();
+    if (!validEmail(email) || code.length < 6) {
+      setState(() {
+        _successMessage = false;
+        _message = 'Informe o e-mail do cadastro e o código de seis dígitos.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _message = null;
+      _successMessage = false;
+    });
+    try {
+      await _auth.verifySignUpCode(email: email, code: code);
+      await widget.onLoggedIn();
+    } catch (error) {
+      if (!mounted) return;
+      final raw = error.toString().toLowerCase();
+      setState(() {
+        _message = raw.contains('expired') || raw.contains('invalid')
+            ? 'Código inválido ou expirado. Solicite outro e use o mais recente.'
+            : 'Não consegui confirmar o e-mail. Confira o código e tente novamente.';
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _resendSignUpCode() async {
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _message = null;
+      _successMessage = false;
+    });
+    try {
+      await _auth.resendSignUpCode(email: _emailController.text);
+      if (!mounted) return;
+      setState(() {
+        _successMessage = true;
+        _message = 'Se o cadastro estiver pendente, enviamos um novo código.';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _message = _friendlyError(error);
+        _successMessage = false;
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   /// Pede o e-mail numa janela própria quando o campo da tela está vazio ou
   /// inválido, em vez de só mostrar um erro.
   Future<String?> _askRecoveryEmail() async {
-    final controller = TextEditingController(text: _emailController.text.trim());
+    final controller =
+        TextEditingController(text: _emailController.text.trim());
     final formKey = GlobalKey<FormState>();
     final email = await showDialog<String>(
       context: context,
@@ -272,26 +344,26 @@ class _LoginScreenState extends State<LoginScreen>
       setState(() {
         _successMessage = true;
         _recoveryCodeSent = true;
-        _message = 'Se o e-mail estiver cadastrado, enviamos um código de recuperação. Confira sua caixa de entrada e o spam.';
+        _message =
+            'Se o e-mail estiver cadastrado, enviamos um código de recuperação. Confira sua caixa de entrada e o spam.';
       });
     } catch (error) {
       if (!mounted) return;
       final raw = error.toString().toLowerCase();
       setState(() {
         _successMessage = false;
-        _message =
-            raw.contains('over_email_send_rate_limit') ||
+        _message = raw.contains('over_email_send_rate_limit') ||
                 raw.contains('over_request_rate_limit') ||
                 raw.contains('rate limit') ||
                 raw.contains('security purposes')
             ? 'O Supabase limita pedidos seguidos. Aguarde 1 minuto e solicite outro código.'
             : raw.contains('redirect') || raw.contains('url not allowed')
-            ? 'O endereço de retorno da recuperação não está autorizado no Supabase.'
-            : raw.contains('network') ||
-                  raw.contains('failed to fetch') ||
-                  raw.contains('xmlhttprequest')
-            ? 'Sem conexão com o serviço de recuperação. Confira a internet e tente novamente.'
-            : 'Não consegui enviar o código agora. Aguarde um minuto e tente novamente.';
+                ? 'O endereço de retorno da recuperação não está autorizado no Supabase.'
+                : raw.contains('network') ||
+                        raw.contains('failed to fetch') ||
+                        raw.contains('xmlhttprequest')
+                    ? 'Sem conexão com o serviço de recuperação. Confira a internet e tente novamente.'
+                    : 'Não consegui enviar o código agora. Aguarde um minuto e tente novamente.';
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -341,8 +413,8 @@ class _LoginScreenState extends State<LoginScreen>
     try {
       final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
       if (!mounted) return;
-      final match = RegExp(r'(?<!\d)\d{6,8}(?!\d)')
-          .firstMatch(clipboard?.text ?? '');
+      final match =
+          RegExp(r'(?<!\d)\d{6,8}(?!\d)').firstMatch(clipboard?.text ?? '');
       if (match == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -459,24 +531,14 @@ class _LoginScreenState extends State<LoginScreen>
                   child: SlideTransition(
                     position: _slide,
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 460),
+                      constraints: const BoxConstraints(maxWidth: 420),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const AppLogo(size: 92),
-                          const SizedBox(height: 28),
+                          const AppLogo(size: 68),
+                          const SizedBox(height: 20),
                           _LoginCard(state: this),
-                          const SizedBox(height: 16),
-                          Text(
-                            'Sua casa, seu mês, seu controle.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: OriaTheme.muted,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 18),
                           const ParlavinciSignature(),
                         ],
                       ),
@@ -500,16 +562,16 @@ class _LoginCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: OriaTheme.surface,
-        borderRadius: BorderRadius.circular(30),
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(color: OriaTheme.cardBorder),
         boxShadow: [
           BoxShadow(
             color: OriaTheme.shadow,
-            blurRadius: 28,
-            offset: Offset(0, 14),
+            blurRadius: 20,
+            offset: const Offset(0, 9),
           ),
         ],
       ),
@@ -518,27 +580,42 @@ class _LoginCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (!state.widget.inviteMode && !state._verificationCodeSent) ...[
+              _AuthModeSwitch(
+                creating: state._creating,
+                onChanged: (creating) => state.updateState(() {
+                  state._creating = creating;
+                  state._message = null;
+                  state._successMessage = false;
+                }),
+              ),
+              const SizedBox(height: 22),
+            ],
             Text(
-              state._recoveryCodeSent
+              state._verificationCodeSent
                   ? 'Confira seu e-mail'
                   : (state._creating ? 'Criar acesso' : 'Entrar'),
               style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w900,
+                fontSize: 25,
+                fontWeight: FontWeight.w800,
                 color: OriaTheme.text,
-                letterSpacing: -0.8,
+                letterSpacing: -0.55,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              state._recoveryCodeSent
-                  ? 'Digite abaixo o código recebido para continuar com a troca da senha.'
+              state._verificationCodeSent
+                  ? (state._signupCodeSent
+                      ? 'Digite o código para confirmar que este e-mail é seu.'
+                      : 'Digite abaixo o código recebido para continuar com a troca da senha.')
                   : (state.widget.inviteMode
-                        ? 'Você recebeu um convite. Se já usou o Oria, entre com sua senha. Se for novo, crie o acesso.'
-                        : 'Acesse o controle financeiro da casa.'),
+                      ? 'Você recebeu um convite. Se já usou o Oria, entre com sua senha. Se for novo, crie o acesso.'
+                      : 'Acesse o controle financeiro da casa.'),
               style: TextStyle(
                 color: OriaTheme.muted,
-                fontWeight: FontWeight.w600,
+                fontSize: 14,
+                height: 1.4,
+                fontWeight: FontWeight.w500,
               ),
             ),
             if (state.widget.inviteMode) ...[
@@ -595,12 +672,14 @@ class _LoginCard extends StatelessWidget {
                   : null,
             ),
             const SizedBox(height: 12),
-            if (state._recoveryCodeSent) ...[
+            if (state._verificationCodeSent) ...[
               TextField(
                 controller: state._recoveryCodeController,
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
-                onSubmitted: (_) => state._verifyRecoveryCode(),
+                onSubmitted: (_) => state._signupCodeSent
+                    ? state._verifySignUpCode()
+                    : state._verifyRecoveryCode(),
                 decoration: const InputDecoration(
                   labelText: 'Código recebido por e-mail',
                   prefixIcon: Icon(Icons.password_rounded),
@@ -614,18 +693,31 @@ class _LoginCard extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               FilledButton(
-                onPressed: state._loading ? null : state._verifyRecoveryCode,
+                onPressed: state._loading
+                    ? null
+                    : (state._signupCodeSent
+                        ? state._verifySignUpCode
+                        : state._verifyRecoveryCode),
                 child: Text(state._loading ? 'Validando...' : 'Validar código'),
               ),
+              if (state._signupCodeSent)
+                TextButton(
+                  onPressed: state._loading ? null : state._resendSignUpCode,
+                  child: const Text('Enviar outro código'),
+                ),
               TextButton(
                 onPressed: state._loading
                     ? null
                     : () => state.updateState(() {
-                        state._recoveryCodeSent = false;
-                        state._recoveryCodeController.clear();
-                        state._message = null;
-                      }),
-                child: const Text('Voltar para entrar'),
+                          state._recoveryCodeSent = false;
+                          if (state._signupCodeSent) state._creating = true;
+                          state._signupCodeSent = false;
+                          state._recoveryCodeController.clear();
+                          state._message = null;
+                        }),
+                child: Text(state._signupCodeSent
+                    ? 'Voltar para o cadastro'
+                    : 'Voltar para entrar'),
               ),
             ] else
               TextFormField(
@@ -652,12 +744,12 @@ class _LoginCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                validator: (value) => state._creating &&
-                        (value == null || value.length < 12)
-                    ? 'A senha precisa ter pelo menos 12 caracteres.'
-                    : null,
+                validator: (value) =>
+                    state._creating && (value == null || value.length < 12)
+                        ? 'A senha precisa ter pelo menos 12 caracteres.'
+                        : null,
               ),
-            if (!state._recoveryCodeSent && state._creating) ...[
+            if (!state._verificationCodeSent && state._creating) ...[
               const SizedBox(height: 12),
               TextFormField(
                 controller: state._confirmPasswordController,
@@ -670,13 +762,12 @@ class _LoginCard extends StatelessWidget {
                   labelText: 'Confirmar senha',
                   prefixIcon: Icon(Icons.lock_outline_rounded),
                 ),
-                validator: (value) =>
-                    value != state._passwordController.text
-                        ? 'As senhas não são iguais.'
-                        : null,
+                validator: (value) => value != state._passwordController.text
+                    ? 'As senhas não são iguais.'
+                    : null,
               ),
             ],
-            if (!state._recoveryCodeSent &&
+            if (!state._verificationCodeSent &&
                 state.widget.inviteMode &&
                 !state._creating) ...[
               const SizedBox(height: 10),
@@ -690,7 +781,7 @@ class _LoginCard extends StatelessWidget {
                 ),
               ),
             ],
-            if (!state._recoveryCodeSent) ...[
+            if (!state._verificationCodeSent) ...[
               const SizedBox(height: 18),
               ElevatedButton(
                 onPressed: state._loading ? null : state._submit,
@@ -706,22 +797,19 @@ class _LoginCard extends StatelessWidget {
                     : Text(state._creating ? 'Criar acesso' : 'Entrar'),
               ),
               const SizedBox(height: 10),
-              TextButton(
-                onPressed: state._loading
-                    ? null
-                    : () => state.updateState(() {
-                        state._creating = !state._creating;
-                        state._message = null;
-                        state._successMessage = false;
-                      }),
-                child: Text(
-                  state._creating
-                      ? 'Já tenho acesso'
-                      : (state.widget.inviteMode
-                            ? 'Criar novo acesso'
-                            : 'Criar meu acesso'),
+              if (state.widget.inviteMode)
+                TextButton(
+                  onPressed: state._loading
+                      ? null
+                      : () => state.updateState(() {
+                            state._creating = !state._creating;
+                            state._message = null;
+                            state._successMessage = false;
+                          }),
+                  child: Text(
+                    state._creating ? 'Já tenho acesso' : 'Criar novo acesso',
+                  ),
                 ),
-              ),
               if (!state._creating)
                 TextButton(
                   onPressed: state._loading ? null : state._resetPassword,
@@ -734,7 +822,9 @@ class _LoginCard extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Expanded(child: Divider(color: OriaTheme.muted.withValues(alpha: 0.3))),
+                  Expanded(
+                      child: Divider(
+                          color: OriaTheme.muted.withValues(alpha: 0.3))),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Text(
@@ -746,7 +836,9 @@ class _LoginCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Expanded(child: Divider(color: OriaTheme.muted.withValues(alpha: 0.3))),
+                  Expanded(
+                      child: Divider(
+                          color: OriaTheme.muted.withValues(alpha: 0.3))),
                 ],
               ),
               const SizedBox(height: 12),
@@ -762,6 +854,98 @@ class _LoginCard extends StatelessWidget {
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthModeSwitch extends StatelessWidget {
+  final bool creating;
+  final ValueChanged<bool> onChanged;
+
+  const _AuthModeSwitch({required this.creating, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: OriaTheme.surfaceAlt,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _AuthModeOption(
+              label: 'Entrar',
+              icon: Icons.login_rounded,
+              selected: !creating,
+              onTap: () => onChanged(false),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _AuthModeOption(
+              label: 'Criar conta',
+              icon: Icons.person_add_alt_1_rounded,
+              selected: creating,
+              onTap: () => onChanged(true),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AuthModeOption extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _AuthModeOption({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: Material(
+        color: selected ? OriaTheme.surface : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 17,
+                  color: selected ? OriaTheme.blue : OriaTheme.muted,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: selected ? OriaTheme.text : OriaTheme.muted,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -807,17 +991,23 @@ class _BackgroundDecor extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Stack(
+    return Stack(
       children: [
         Positioned(
-          top: -80,
-          right: -70,
-          child: _DecorCircle(size: 190, color: Color(0x3322D3EE)),
+          top: -110,
+          right: -105,
+          child: _DecorCircle(
+            size: 250,
+            color: OriaTheme.blueLight.withValues(alpha: 0.07),
+          ),
         ),
         Positioned(
-          bottom: -90,
-          left: -70,
-          child: _DecorCircle(size: 220, color: Color(0x332453D4)),
+          bottom: -130,
+          left: -115,
+          child: _DecorCircle(
+            size: 270,
+            color: OriaTheme.blue.withValues(alpha: 0.045),
+          ),
         ),
       ],
     );

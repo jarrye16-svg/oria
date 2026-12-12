@@ -5,15 +5,16 @@ import '../core/formatters.dart';
 import '../models/entry.dart';
 import '../models/entry_group.dart';
 import '../models/house.dart';
+import '../models/house_access.dart';
 import '../services/auth_service.dart';
-import '../services/entry_service.dart';
+import '../services/push_notification_service.dart';
 import '../widgets/parlavinci_signature.dart';
-import '../widgets/page_intro.dart';
 import '../widgets/theme_mode_selector.dart';
 import 'category_settings_screen.dart';
 import 'entry_backup_screen.dart';
 import 'members_screen.dart';
 import 'public_share_screen.dart';
+import 'plans_screen.dart';
 import 'reports_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -23,6 +24,8 @@ class SettingsScreen extends StatefulWidget {
   final List<Entry> entries;
   final Future<void> Function() onRefresh;
   final VoidCallback? onSwitchHouse;
+  final HouseAccess? access;
+  final VoidCallback? onOpenPlans;
 
   const SettingsScreen({
     super.key,
@@ -32,6 +35,8 @@ class SettingsScreen extends StatefulWidget {
     required this.entries,
     required this.onRefresh,
     this.onSwitchHouse,
+    this.access,
+    this.onOpenPlans,
   });
 
   @override
@@ -39,66 +44,174 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _entryService = EntryService();
-  bool _generating = false;
+  bool _pushBusy = false;
+  final _pushNotifications = PushNotificationService();
 
-  Future<void> _generateNextMonth() async {
-    final next = nextMonth(widget.month);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        icon: Icon(Icons.event_repeat_rounded, color: OriaTheme.blue),
-        title: Text('Preparar ${monthLabel(next)}?'),
-        content: const Text(
-          'O Oria vai copiar os lançamentos recorrentes que ainda faltam no próximo mês. Atualize o valor das faturas na aba Cartões. Compras e parcelas já lançadas para o próximo mês continuam na fatura.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Agora não'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Preparar mês'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+  @override
+  void initState() {
+    super.initState();
+    if (_pushNotifications.isSupported) {
+      _pushNotifications.prepare().catchError((_) {});
+    }
+  }
 
-    setState(() => _generating = true);
-
+  Future<void> _setPushEnabled(bool enabled) async {
+    if (_pushBusy) return;
+    setState(() => _pushBusy = true);
     try {
-      final count = await _entryService.generateNextMonth(
-        houseId: widget.house.id,
-        currentMonth: widget.month,
-      );
-
-      await widget.onRefresh();
-
+      if (enabled) {
+        await _pushNotifications.enableForThisDevice();
+      } else {
+        await _pushNotifications.disableForThisDevice();
+      }
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
+          content: Text(enabled
+              ? 'Notificações ativadas neste aparelho.'
+              : 'Notificações desativadas neste aparelho.'),
+        ),
+      );
+    } on PushPermissionDeniedException {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
           content: Text(
-            count == 0
-                ? 'Nada novo para gerar em ${monthLabel(next)}.'
-                : '$count lançamento(s) criado(s) como pendentes em ${monthLabel(next)}.',
-          ),
+              'Permita as notificações do Oria nas configurações do navegador.'),
         ),
       );
     } catch (_) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Não consegui preparar o próximo mês.')),
+        const SnackBar(
+          content: Text(
+              'Não consegui atualizar as notificações agora. Tente novamente.'),
+        ),
       );
     } finally {
-      if (mounted) setState(() => _generating = false);
+      if (mounted) setState(() => _pushBusy = false);
     }
   }
 
+  Future<void> _editProfile() async {
+    final auth = AuthService();
+    final user = auth.currentUser;
+    if (user == null) return;
+    final name = TextEditingController(
+      text:
+          '${user.userMetadata?['full_name'] ?? user.email?.split('@').first ?? ''}',
+    );
+    final password = TextEditingController();
+    final confirmation = TextEditingController();
+    var saving = false;
+    String? error;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Editar perfil e senha'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: name,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(labelText: 'Nome'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: password,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Nova senha (opcional)',
+                    helperText: 'Use pelo menos 8 caracteres.',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmation,
+                  obscureText: true,
+                  decoration:
+                      const InputDecoration(labelText: 'Confirmar nova senha'),
+                ),
+                if (error != null) ...[
+                  const SizedBox(height: 12),
+                  Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(error!,
+                          style: TextStyle(color: OriaTheme.danger))),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed:
+                  saving ? null : () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (name.text.trim().length < 2) {
+                        setDialogState(() =>
+                            error = 'Informe um nome com pelo menos 2 letras.');
+                        return;
+                      }
+                      if (password.text.isNotEmpty &&
+                          password.text.length < 8) {
+                        setDialogState(() => error =
+                            'A nova senha precisa ter pelo menos 8 caracteres.');
+                        return;
+                      }
+                      if (password.text != confirmation.text) {
+                        setDialogState(() => error = 'As senhas não conferem.');
+                        return;
+                      }
+                      setDialogState(() {
+                        saving = true;
+                        error = null;
+                      });
+                      try {
+                        await auth.updateProfile(
+                          name: name.text,
+                          password:
+                              password.text.isEmpty ? null : password.text,
+                        );
+                        if (dialogContext.mounted)
+                          Navigator.of(dialogContext).pop();
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Perfil atualizado.')),
+                          );
+                        }
+                      } catch (_) {
+                        setDialogState(() {
+                          saving = false;
+                          error =
+                              'Não consegui atualizar o perfil. Confira a conexão e tente novamente.';
+                        });
+                      }
+                    },
+              child: saving ? const Text('Salvando...') : const Text('Salvar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    name.dispose();
+    password.dispose();
+    confirmation.dispose();
+  }
+
   Future<void> _openCategories() async {
+    if (widget.access != null && !widget.access!.canWrite) {
+      widget.onOpenPlans?.call();
+      return;
+    }
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => CategorySettingsScreen(
@@ -168,13 +281,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
         children: [
-          const PageIntro(
-            eyebrow: 'CONFIGURAÇÕES',
-            title: 'Ajustes',
-            subtitle: 'Organize sua casa, seus lançamentos e sua conta.',
-          ),
-          const SizedBox(height: 18),
           _HouseSummaryCard(house: widget.house, email: email),
+          if (widget.access?.status == HouseAccessStatus.inTrial &&
+              widget.access?.trialEnd != null) ...[
+            const SizedBox(height: 12),
+            _TrialSettingsCard(access: widget.access!),
+          ],
+          if (widget.access != null && !widget.access!.canWrite) ...[
+            const SizedBox(height: 12),
+            _ReadOnlySettingsCard(
+              onOpenPlans: widget.onOpenPlans ??
+                  () => Navigator.of(context).push(MaterialPageRoute<void>(
+                        builder: (_) => PlansScreen(access: widget.access!),
+                      )),
+            ),
+          ],
           const SizedBox(height: 24),
           const _SettingsSection(
             title: 'Aparência',
@@ -186,6 +307,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
+          if (PushNotificationService().isSupported) ...[
+            const SizedBox(height: 18),
+            _SettingsSection(
+              title: 'Notificações',
+              subtitle:
+                  'Receba um push quando outra pessoa da casa adicionar ou alterar algo.',
+              children: [
+                _SettingsTile(
+                  icon: Icons.notifications_active_outlined,
+                  title: 'Ativar neste aparelho',
+                  subtitle:
+                      'O sistema pedirá permissão para mostrar notificações.',
+                  loading: _pushBusy,
+                  onTap: _pushBusy ? null : () => _setPushEnabled(true),
+                ),
+                _SettingsTile(
+                  icon: Icons.notifications_off_outlined,
+                  title: 'Desativar neste aparelho',
+                  subtitle:
+                      'A preferência vale só para este celular ou navegador.',
+                  loading: _pushBusy,
+                  onTap: _pushBusy ? null : () => _setPushEnabled(false),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 18),
           _SettingsSection(
             title: 'Casa e pessoas',
@@ -195,7 +342,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _SettingsTile(
                   icon: Icons.swap_horiz_rounded,
                   title: 'Minhas casas e famílias',
-                  subtitle: 'Troque de casa ou entre em outra família com esta conta.',
+                  subtitle:
+                      'Troque de casa ou entre em outra família com esta conta.',
                   onTap: widget.onSwitchHouse,
                 ),
               _SettingsTile(
@@ -221,21 +369,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 18),
           _SettingsSection(
             title: 'Organização financeira',
-            subtitle: 'Acompanhe o mês e prepare os próximos lançamentos.',
+            subtitle: 'Acompanhe o mês e organize os próximos lançamentos.',
             children: [
               _SettingsTile(
                 icon: Icons.bar_chart_rounded,
                 title: 'Controle mensal',
                 subtitle: 'Compare previsão, valores pagos e pendências.',
                 onTap: _openReports,
-              ),
-              _SettingsTile(
-                icon: Icons.event_repeat_rounded,
-                title: _generating ? 'Preparando mês...' : 'Preparar próximo mês',
-                subtitle:
-                    'Copia as contas recorrentes que ainda não foram lançadas.',
-                onTap: _generating ? null : _generateNextMonth,
-                loading: _generating,
               ),
             ],
           ),
@@ -247,7 +387,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _SettingsTile(
                 icon: Icons.save_alt_rounded,
                 title: 'Exportar ou restaurar',
-                subtitle: 'Baixe uma cópia em CSV ou restaure um arquivo salvo.',
+                subtitle:
+                    'Baixe uma cópia em CSV ou restaure um arquivo salvo.',
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (_) => EntryBackupScreen(
@@ -262,18 +403,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 18),
           _SettingsSection(
             title: 'Indique o Oria',
-            subtitle: 'Compartilhe o app sem compartilhar os dados da sua casa.',
+            subtitle:
+                'Compartilhe o app sem compartilhar os dados da sua casa.',
             children: [
               _SettingsTile(
                 icon: Icons.ios_share_rounded,
                 title: 'Compartilhar o Oria',
-                subtitle: 'A pessoa cria sua conta e pode entrar em outra família.',
+                subtitle:
+                    'A pessoa cria sua conta e pode entrar em outra família.',
                 onTap: _openPublicShare,
               ),
             ],
           ),
           const SizedBox(height: 18),
-          _AccountCard(email: email, onSignOut: _signOut),
+          _AccountCard(email: email, onSignOut: _signOut, onEdit: _editProfile),
           const SizedBox(height: 14),
           Center(
             child: Text(
@@ -286,7 +429,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 18),
-          const Center(child: ParlavinciBrandCard(width: 200)),
+          Center(
+            child: Semantics(
+              label: 'Parlavinci',
+              image: true,
+              child: const ParlavinciLogo(height: 34),
+            ),
+          ),
           const SizedBox(height: 8),
         ],
       ),
@@ -312,7 +461,8 @@ class _HouseSummaryCard extends StatelessWidget {
         ),
         borderRadius: BorderRadius.circular(26),
         boxShadow: [
-          BoxShadow(color: OriaTheme.shadow, blurRadius: 20, offset: Offset(0, 8)),
+          BoxShadow(
+              color: OriaTheme.shadow, blurRadius: 20, offset: Offset(0, 8)),
         ],
       ),
       child: Row(
@@ -324,7 +474,8 @@ class _HouseSummaryCard extends StatelessWidget {
               color: Colors.white.withValues(alpha: .16),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Icon(Icons.home_rounded, color: Colors.white, size: 27),
+            child:
+                const Icon(Icons.home_rounded, color: Colors.white, size: 27),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -354,7 +505,8 @@ class _HouseSummaryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 9),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: .14),
                     borderRadius: BorderRadius.circular(20),
@@ -375,6 +527,63 @@ class _HouseSummaryCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _TrialSettingsCard extends StatelessWidget {
+  final HouseAccess access;
+
+  const _TrialSettingsCard({required this.access});
+
+  @override
+  Widget build(BuildContext context) {
+    final end = access.trialEnd!;
+    final date =
+        '${end.day.toString().padLeft(2, '0')}/${end.month.toString().padLeft(2, '0')}/${end.year}';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: OriaTheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: OriaTheme.cardBorder),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.auto_awesome_rounded, color: OriaTheme.blue),
+          const SizedBox(width: 10),
+          Expanded(child: Text('Teste gratuito até $date')),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReadOnlySettingsCard extends StatelessWidget {
+  final VoidCallback onOpenPlans;
+
+  const _ReadOnlySettingsCard({required this.onOpenPlans});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: OriaTheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: OriaTheme.cardBorder),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('A casa está em modo de consulta'),
+            const SizedBox(height: 4),
+            const Text('Seus dados e exportações continuam disponíveis.'),
+            TextButton.icon(
+              onPressed: onOpenPlans,
+              icon: const Icon(Icons.workspace_premium_rounded),
+              label: const Text('Ver planos'),
+            ),
+          ],
+        ),
+      );
 }
 
 class _SettingsSection extends StatelessWidget {
@@ -400,7 +609,8 @@ class _SettingsSection extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 2),
               Text(
@@ -475,7 +685,8 @@ class _SettingsTile extends StatelessWidget {
                   color: locked ? OriaTheme.background : OriaTheme.surfaceAlt,
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: Icon(icon, color: locked ? OriaTheme.muted : OriaTheme.blue),
+                child: Icon(icon,
+                    color: locked ? OriaTheme.muted : OriaTheme.blue),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -512,7 +723,9 @@ class _SettingsTile extends StatelessWidget {
                 )
               else
                 Icon(
-                  locked ? Icons.lock_outline_rounded : Icons.chevron_right_rounded,
+                  locked
+                      ? Icons.lock_outline_rounded
+                      : Icons.chevron_right_rounded,
                   color: OriaTheme.muted,
                   size: 20,
                 ),
@@ -527,8 +740,10 @@ class _SettingsTile extends StatelessWidget {
 class _AccountCard extends StatelessWidget {
   final String email;
   final VoidCallback onSignOut;
+  final VoidCallback onEdit;
 
-  const _AccountCard({required this.email, required this.onSignOut});
+  const _AccountCard(
+      {required this.email, required this.onSignOut, required this.onEdit});
 
   @override
   Widget build(BuildContext context) {
@@ -574,6 +789,12 @@ class _AccountCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
+          IconButton(
+            tooltip: 'Editar perfil e senha',
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined),
+            color: OriaTheme.blue,
+          ),
           IconButton(
             tooltip: 'Sair da conta',
             onPressed: onSignOut,

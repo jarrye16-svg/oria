@@ -21,6 +21,7 @@ class ThemeModeSelector extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: themeController,
       builder: (context, mode, _) {
+        final systemBrightness = MediaQuery.platformBrightnessOf(context);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -42,7 +43,8 @@ class ThemeModeSelector extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               mode == ThemeMode.system
-                  ? 'Segue o tema claro ou escuro do aparelho.'
+                  ? 'O Oria acompanha o tema do sistema. Agora está no modo '
+                      '${systemBrightness == Brightness.dark ? 'escuro' : 'claro'}.'
                   : 'A troca vale na hora e fica salva neste aparelho.',
               style: TextStyle(
                 color: OriaTheme.muted,

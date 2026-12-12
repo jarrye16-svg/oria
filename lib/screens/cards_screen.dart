@@ -24,6 +24,8 @@ class CardsScreen extends StatefulWidget {
   final Future<void> Function() onRefresh;
   final Future<void> Function(Entry entry) onEditEntry;
   final Future<bool> Function(String cardId) onAddEntryForCard;
+  final bool canWrite;
+  final VoidCallback? onRequirePlan;
 
   /// Muda a cada volta para a aba: recarrega os cartões mantendo a lista
   /// atual visível (a aba fica guardada em vez de ser recriada).
@@ -40,6 +42,8 @@ class CardsScreen extends StatefulWidget {
     required this.onRefresh,
     required this.onEditEntry,
     required this.onAddEntryForCard,
+    this.canWrite = true,
+    this.onRequirePlan,
   });
 
   @override
@@ -52,6 +56,7 @@ class _CardsScreenState extends State<CardsScreen> {
   bool _loading = true;
   String? _error;
   List<OriaCardModel> _cards = [];
+  late DateTime _month = DateTime(widget.month.year, widget.month.month);
 
   @override
   void initState() {
@@ -63,6 +68,10 @@ class _CardsScreenState extends State<CardsScreen> {
   @override
   void didUpdateWidget(CardsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.month.year != widget.month.year ||
+        oldWidget.month.month != widget.month.month) {
+      _month = DateTime(widget.month.year, widget.month.month);
+    }
     if (oldWidget.house.id != widget.house.id) {
       _cards = [];
       _load();
@@ -102,6 +111,10 @@ class _CardsScreenState extends State<CardsScreen> {
   }
 
   Future<void> _openForm([OriaCardModel? card]) async {
+    if (!widget.canWrite) {
+      widget.onRequirePlan?.call();
+      return;
+    }
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -109,9 +122,8 @@ class _CardsScreenState extends State<CardsScreen> {
       builder: (_) => _CardForm(
         house: widget.house,
         card: card,
-        onDelete: card == null
-            ? null
-            : () => _deleteCard(card, rethrowErrors: true),
+        onDelete:
+            card == null ? null : () => _deleteCard(card, rethrowErrors: true),
       ),
     );
 
@@ -125,8 +137,8 @@ class _CardsScreenState extends State<CardsScreen> {
         .where((e) =>
             e.cardId == cardId &&
             e.houseId == widget.house.id &&
-            e.competenceMonth.year == widget.month.year &&
-            e.competenceMonth.month == widget.month.month &&
+            e.competenceMonth.year == _month.year &&
+            e.competenceMonth.month == _month.month &&
             e.countsInPlanned)
         .toList()
       ..sort((a, b) {
@@ -146,7 +158,7 @@ class _CardsScreenState extends State<CardsScreen> {
       MaterialPageRoute(
         builder: (_) => CardInvoiceDetailScreen(
           card: card,
-          month: widget.month,
+          month: _month,
           entries: _cardEntries(card.id),
           onChanged: _reload,
           onEditEntry: _editEntry,
@@ -162,6 +174,10 @@ class _CardsScreenState extends State<CardsScreen> {
   /// ficaria escondido atrás dela).
   Future<bool> _deleteCard(OriaCardModel card,
       {bool rethrowErrors = false}) async {
+    if (!widget.canWrite) {
+      widget.onRequirePlan?.call();
+      return false;
+    }
     final totalEntries =
         widget.entries.where((e) => e.cardId == card.id).length;
 
@@ -235,18 +251,33 @@ class _CardsScreenState extends State<CardsScreen> {
             else if ((_loading && _cards.isEmpty) ||
                 (widget.entriesLoading && widget.entries.isEmpty))
               const LoadingBox(label: 'Carregando cartões e faturas...')
-            else if (!_loading && _cards.isEmpty)
-              _EmptyCards(onPressed: () => _openForm())
-            else ...[
-              _CardsHeader(month: widget.month, onNew: () => _openForm()),
+            else if (!_loading && _cards.isEmpty) ...[
+              _CardsHeader(
+                month: _month,
+                onPrevious: () => setState(
+                    () => _month = DateTime(_month.year, _month.month - 1)),
+                onNext: () => setState(
+                    () => _month = DateTime(_month.year, _month.month + 1)),
+                onNew: () => _openForm(),
+              ),
+              const SizedBox(height: 10),
+              const _EmptyCards(),
+            ] else ...[
+              _CardsHeader(
+                month: _month,
+                onPrevious: () => setState(
+                    () => _month = DateTime(_month.year, _month.month - 1)),
+                onNext: () => setState(
+                    () => _month = DateTime(_month.year, _month.month + 1)),
+                onNew: () => _openForm(),
+              ),
               const SizedBox(height: 10),
               ..._cards.map((card) {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: InvoiceTile(
                     card: card,
-                    invoice:
-                        InvoiceOverview(card, widget.month, widget.entries),
+                    invoice: InvoiceOverview(card, _month, widget.entries),
                     onEditCard: () => _openForm(card),
                     onDeleteCard: () => _deleteCard(card),
                     onOpenInvoiceDetails: () => _openInvoiceDetails(card),
@@ -263,8 +294,15 @@ class _CardsScreenState extends State<CardsScreen> {
 
 class _CardsHeader extends StatelessWidget {
   final VoidCallback onNew;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
   final DateTime month;
-  const _CardsHeader({required this.month, required this.onNew});
+  const _CardsHeader({
+    required this.month,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onNew,
+  });
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -279,9 +317,22 @@ class _CardsHeader extends StatelessWidget {
                         color: OriaTheme.text,
                         fontSize: 28,
                         fontWeight: FontWeight.w900)),
-                Text(monthLabel(month),
-                    style:
-                        TextStyle(color: OriaTheme.muted, fontSize: 16)),
+                Row(children: [
+                  IconButton(
+                    tooltip: 'Mês anterior',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onPrevious,
+                    icon: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  Text(monthLabel(month),
+                      style: TextStyle(color: OriaTheme.muted, fontSize: 16)),
+                  IconButton(
+                    tooltip: 'Próximo mês',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onNext,
+                    icon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                ]),
               ])),
           IconButton.filled(
               onPressed: onNew,
@@ -392,8 +443,7 @@ class InvoiceTile extends StatelessWidget {
               ]),
               const Divider(height: 18),
               if (open)
-                Text('Falta pagar',
-                    style: TextStyle(color: OriaTheme.muted)),
+                Text('Falta pagar', style: TextStyle(color: OriaTheme.muted)),
               Wrap(
                   spacing: 16,
                   runSpacing: 2,
@@ -416,8 +466,8 @@ class InvoiceTile extends StatelessWidget {
                         invoice.count == 0
                             ? 'Abrir fatura'
                             : 'Total da fatura: ${money(invoice.totalCents / 100)}',
-                        style: TextStyle(
-                            color: OriaTheme.muted, fontSize: 13))),
+                        style:
+                            TextStyle(color: OriaTheme.muted, fontSize: 13))),
                 Icon(Icons.chevron_right_rounded,
                     color: OriaTheme.muted,
                     size: 20,
@@ -430,9 +480,7 @@ class InvoiceTile extends StatelessWidget {
 }
 
 class _EmptyCards extends StatelessWidget {
-  final VoidCallback onPressed;
-
-  const _EmptyCards({required this.onPressed});
+  const _EmptyCards();
 
   @override
   Widget build(BuildContext context) {
@@ -454,17 +502,11 @@ class _EmptyCards extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Cadastre o primeiro cartão para lançar faturas e acompanhar os valores do mês.',
+            'Ainda não há cartões cadastrados. Use + para adicionar um cartão e acompanhar as faturas desta casa.',
             style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w600,
                 height: 1.4),
-          ),
-          const SizedBox(height: 18),
-          ElevatedButton.icon(
-            onPressed: onPressed,
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Cadastrar primeiro cartão'),
           ),
         ],
       ),
@@ -580,7 +622,8 @@ class _CardFormState extends State<_CardForm> {
         ? 'Use até 80 caracteres no nome do banco.'
         : _name.text.trim().length < 2
             ? 'Informe o nome do cartão.'
-            : _dayError(_closing.text, 'fecha') ?? _dayError(_due.text, 'vence');
+            : _dayError(_closing.text, 'fecha') ??
+                _dayError(_due.text, 'vence');
     if (invalid != null) {
       setState(() => _error = invalid);
       return;

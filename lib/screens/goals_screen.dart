@@ -15,6 +15,8 @@ import '../services/goal_service.dart';
 class GoalsScreen extends StatefulWidget {
   final House house;
   final Future<void> Function() onRefresh;
+  final bool canWrite;
+  final VoidCallback? onRequirePlan;
 
   /// Muda a cada volta para a aba: recarrega mantendo a lista visível.
   final int refreshToken;
@@ -23,6 +25,8 @@ class GoalsScreen extends StatefulWidget {
     super.key,
     required this.house,
     required this.onRefresh,
+    this.canWrite = true,
+    this.onRequirePlan,
     this.refreshToken = 0,
   });
 
@@ -87,6 +91,10 @@ class _GoalsScreenState extends State<GoalsScreen> {
   }
 
   Future<void> _openGoalForm([Goal? goal]) async {
+    if (!widget.canWrite) {
+      widget.onRequirePlan?.call();
+      return;
+    }
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -100,6 +108,10 @@ class _GoalsScreenState extends State<GoalsScreen> {
   }
 
   Future<void> _openMovement(Goal goal) async {
+    if (!widget.canWrite) {
+      widget.onRequirePlan?.call();
+      return;
+    }
     final saved = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -112,7 +124,72 @@ class _GoalsScreenState extends State<GoalsScreen> {
     }
   }
 
+  Future<void> _showHistory(Goal goal) async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Histórico: ${goal.name}'),
+        content: SizedBox(
+          width: 420,
+          child: FutureBuilder<List<Map<String, dynamic>>>(
+            future: _service.getMovements(goal.id),
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const SizedBox(
+                  height: 90,
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (snapshot.hasError) {
+                return const Text('Não consegui carregar o histórico agora.');
+              }
+              final movements = snapshot.data ?? const [];
+              if (movements.isEmpty)
+                return const Text('Ainda não há aportes ou retiradas.');
+              return SizedBox(
+                height: 360,
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: movements.length,
+                  itemBuilder: (context, index) {
+                    final movement = movements[index];
+                    final date = DateTime.tryParse('${movement['created_at']}')
+                        ?.toLocal();
+                    final dateLabel = date == null
+                        ? ''
+                        : '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+                    final deposit = movement['kind'] == 'deposit';
+                    final amount = (movement['amount'] as num).toDouble();
+                    final note = (movement['note'] as String?)?.trim();
+                    return ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                          '${deposit ? 'Aporte' : 'Retirada'} • ${money(amount)}'),
+                      subtitle: Text([
+                        dateLabel,
+                        if (note?.isNotEmpty == true) note!
+                      ].where((part) => part.isNotEmpty).join(' · ')),
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Fechar'))
+        ],
+      ),
+    );
+  }
+
   Future<void> _deleteGoal(Goal goal) async {
+    if (!widget.canWrite) {
+      widget.onRequirePlan?.call();
+      return;
+    }
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -186,7 +263,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
               _EmptyCard(
                 icon: Icons.savings_rounded,
                 title: 'Nenhum porquinho criado',
-                message: 'Toque em "Nova meta" para criar sua reserva, viagem, reforma ou qualquer objetivo da casa.',
+                message:
+                    'As metas pertencem à casa e não mudam com o mês selecionado. Toque em "Nova meta" para criar uma reserva, viagem, reforma ou outro objetivo.',
                 buttonLabel: 'Criar primeiro porquinho',
                 onPressed: () => _openGoalForm(),
               )
@@ -221,7 +299,8 @@ class _GoalsScreenState extends State<GoalsScreen> {
                                 color: OriaTheme.surfaceAlt,
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: OriaIcon(OriaGlyph.reserve,
+                              child: OriaIcon(
+                                OriaGlyph.reserve,
                                 color: OriaTheme.blue,
                               ),
                             ),
@@ -310,6 +389,14 @@ class _GoalsScreenState extends State<GoalsScreen> {
                             value: goal.progress,
                             minHeight: 8,
                             backgroundColor: OriaTheme.surfaceAlt,
+                          ),
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () => _showHistory(goal),
+                            icon: const Icon(Icons.history_rounded, size: 18),
+                            label: const Text('Ver histórico'),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -573,9 +660,8 @@ class _GoalFormState extends State<_GoalForm> {
     super.initState();
     final g = widget.goal;
     _name.text = g?.name ?? '';
-    _target.text = g == null
-        ? ''
-        : g.targetAmount.toStringAsFixed(2).replaceAll('.', ',');
+    _target.text =
+        g == null ? '' : g.targetAmount.toStringAsFixed(2).replaceAll('.', ',');
     _current.text = g == null
         ? '0,00'
         : g.currentAmount.toStringAsFixed(2).replaceAll('.', ',');

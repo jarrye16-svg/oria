@@ -452,6 +452,14 @@ class _MonthHistoryChart extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
+          if (maxValue <= 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Ainda não há lançamentos nesses meses.',
+                style: TextStyle(color: OriaTheme.muted, fontSize: 12),
+              ),
+            ),
           SizedBox(
             height: 172 + MediaQuery.textScalerOf(context).scale(14) * 2,
             child: Row(
@@ -465,21 +473,25 @@ class _MonthHistoryChart extends StatelessWidget {
                     : (point.expense / maxValue).clamp(0.0, 1.0);
 
                 return Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: () => onSelect(point.month),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: Semantics(
-                        button: true,
-                        selected: point.current,
-                        excludeSemantics: true,
-                        label:
-                            '${monthLabel(point.month)}, entradas ${money(point.income)}, despesas ${money(point.expense)}',
-                        child: _HistoryBar(
-                            point: point,
-                            incomePct: incomePct,
-                            expensePct: expensePct),
+                  child: Tooltip(
+                    message:
+                        '${monthLabel(point.month)} · Entradas ${money(point.income)} · Despesas ${money(point.expense)}',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => onSelect(point.month),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Semantics(
+                          button: true,
+                          selected: point.current,
+                          excludeSemantics: true,
+                          label:
+                              '${monthLabel(point.month)}, entradas ${money(point.income)}, despesas ${money(point.expense)}',
+                          child: _HistoryBar(
+                              point: point,
+                              incomePct: incomePct,
+                              expensePct: expensePct),
+                        ),
                       ),
                     ),
                   ),
@@ -522,26 +534,37 @@ class _HistoryBar extends StatelessWidget {
       children: [
         SizedBox(
           height: 130,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
+          child: Stack(
+            alignment: Alignment.bottomCenter,
             children: [
-              Container(
-                width: 12,
-                height: incomeHeight,
-                decoration: BoxDecoration(
-                  color: OriaTheme.success,
-                  borderRadius: BorderRadius.circular(999),
-                ),
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Container(height: 1, color: OriaTheme.cardBorder),
               ),
-              const SizedBox(width: 4),
-              Container(
-                width: 12,
-                height: expenseHeight,
-                decoration: BoxDecoration(
-                  color: OriaTheme.blue,
-                  borderRadius: BorderRadius.circular(999),
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Container(
+                    width: 12,
+                    height: incomeHeight,
+                    decoration: BoxDecoration(
+                      color: OriaTheme.success,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Container(
+                    width: 12,
+                    height: expenseHeight,
+                    decoration: BoxDecoration(
+                      color: OriaTheme.blue,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

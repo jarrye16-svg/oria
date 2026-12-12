@@ -9,7 +9,6 @@ import '../models/house.dart';
 import '../widgets/entry_tile.dart';
 import '../widgets/loading_month_box.dart';
 import '../widgets/month_header.dart';
-import '../widgets/page_intro.dart';
 
 class MonthScreen extends StatefulWidget {
   final House house;
@@ -74,20 +73,8 @@ class _MonthScreenState extends State<MonthScreen> {
       child: RefreshIndicator(
         onRefresh: widget.onRefresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 168),
           children: [
-            PageIntro(
-              eyebrow: 'VISÃO DO MÊS',
-              title: 'Fechamento mensal',
-              subtitle:
-                  'Confira grupos, totais e lançamentos da ${widget.house.name}.',
-              trailing: IconButton.filledTonal(
-                onPressed: widget.onRefresh,
-                tooltip: 'Atualizar',
-                icon: const Icon(Icons.refresh_rounded),
-              ),
-            ),
-            const SizedBox(height: 12),
             MonthHeader(
               month: widget.month,
               onPrevious: widget.onPreviousMonth,
@@ -105,9 +92,8 @@ class _MonthScreenState extends State<MonthScreen> {
               _FilterSummary(
                 shown: visible.length,
                 total: entries.length,
-                amount: visible
-                    .where((e) => e.countsInPlanned)
-                    .fold<double>(0, (sum, e) => sum + (e.isIncome ? e.amount : -e.amount)),
+                amount: visible.where((e) => e.countsInPlanned).fold<double>(
+                    0, (sum, e) => sum + (e.isIncome ? e.amount : -e.amount)),
                 onClear: _clearFilters,
               ),
             const SizedBox(height: 4),
@@ -122,8 +108,9 @@ class _MonthScreenState extends State<MonthScreen> {
               LoadingMonthBox(month: widget.month),
             ] else ...[
               ...groups.map((group) {
-                final groupEntries =
-                    visible.where((entry) => entry.groupId == group.id).toList();
+                final groupEntries = visible
+                    .where((entry) => entry.groupId == group.id)
+                    .toList();
                 final total = groupEntries
                     .where((e) => e.countsInPlanned)
                     .fold<double>(0, (sum, e) => sum + e.amount);
@@ -206,112 +193,215 @@ class _FilterBar extends StatelessWidget {
                   ),
           ),
         ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _choice('Todos', filter.type == EntryTypeFilter.all,
-                () => onChanged(filter.copyWith(type: EntryTypeFilter.all))),
-            _choice('Entradas', filter.type == EntryTypeFilter.income,
-                () => onChanged(filter.copyWith(type: EntryTypeFilter.income))),
-            _choice('Saídas', filter.type == EntryTypeFilter.expense,
-                () => onChanged(filter.copyWith(type: EntryTypeFilter.expense))),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _choice('Qualquer status', filter.status == EntryStatusFilter.all,
-                () => onChanged(filter.copyWith(status: EntryStatusFilter.all))),
-            _choice('Pagos', filter.status == EntryStatusFilter.paid,
-                () => onChanged(filter.copyWith(status: EntryStatusFilter.paid))),
-            _choice('Pendentes', filter.status == EntryStatusFilter.pending,
-                () => onChanged(
-                    filter.copyWith(status: EntryStatusFilter.pending))),
-          ],
-        ),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: DropdownButtonFormField<String?>(
-                key: ValueKey('grupo-${filter.groupId}'),
-                initialValue: filter.groupId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Grupo',
-                  isDense: true,
-                ),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('Todos'),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: OriaTheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: OriaTheme.cardBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _FilterLabel('TIPO DE LANÇAMENTO'),
+              const SizedBox(height: 7),
+              _SegmentedFilter<EntryTypeFilter>(
+                selected: filter.type,
+                options: const [
+                  (EntryTypeFilter.all, 'Todos'),
+                  (EntryTypeFilter.income, 'Entradas'),
+                  (EntryTypeFilter.expense, 'Saídas'),
+                ],
+                onSelected: (value) => onChanged(filter.copyWith(type: value)),
+              ),
+              const SizedBox(height: 14),
+              Divider(height: 1, color: OriaTheme.cardBorder),
+              const SizedBox(height: 12),
+              _FilterLabel('STATUS DO PAGAMENTO'),
+              const SizedBox(height: 7),
+              _SegmentedFilter<EntryStatusFilter>(
+                selected: filter.status,
+                options: const [
+                  (EntryStatusFilter.all, 'Todos'),
+                  (EntryStatusFilter.paid, 'Pagos'),
+                  (EntryStatusFilter.pending, 'Pendentes'),
+                ],
+                onSelected: (value) =>
+                    onChanged(filter.copyWith(status: value)),
+              ),
+              const SizedBox(height: 14),
+              Divider(height: 1, color: OriaTheme.cardBorder),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String?>(
+                      key: ValueKey('grupo-${filter.groupId}'),
+                      initialValue: filter.groupId,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Grupo',
+                        isDense: true,
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('Todos'),
+                        ),
+                        ...groups.map(
+                          (group) => DropdownMenuItem<String?>(
+                            value: group.id,
+                            child: Text(group.name,
+                                overflow: TextOverflow.ellipsis),
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) => onChanged(
+                        value == null
+                            ? filter.copyWith(clearGroup: true)
+                            : filter.copyWith(groupId: value),
+                      ),
+                    ),
                   ),
-                  ...groups.map(
-                    (group) => DropdownMenuItem<String?>(
-                      value: group.id,
-                      child: Text(group.name, overflow: TextOverflow.ellipsis),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: DropdownButtonFormField<EntrySort>(
+                      key: ValueKey('ordem-${filter.sort}'),
+                      initialValue: filter.sort,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Ordem',
+                        isDense: true,
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: EntrySort.date,
+                          child: Text('Data'),
+                        ),
+                        DropdownMenuItem(
+                          value: EntrySort.amountDesc,
+                          child: Text('Maior valor'),
+                        ),
+                        DropdownMenuItem(
+                          value: EntrySort.title,
+                          child: Text('Nome'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          onChanged(filter.copyWith(sort: value));
+                        }
+                      },
                     ),
                   ),
                 ],
-                onChanged: (value) => onChanged(
-                  value == null
-                      ? filter.copyWith(clearGroup: true)
-                      : filter.copyWith(groupId: value),
-                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: DropdownButtonFormField<EntrySort>(
-                key: ValueKey('ordem-${filter.sort}'),
-                initialValue: filter.sort,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Ordem',
-                  isDense: true,
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: EntrySort.date,
-                    child: Text('Data'),
-                  ),
-                  DropdownMenuItem(
-                    value: EntrySort.amountDesc,
-                    child: Text('Maior valor'),
-                  ),
-                  DropdownMenuItem(
-                    value: EntrySort.title,
-                    child: Text('Nome'),
-                  ),
-                ],
-                onChanged: (value) {
-                  if (value != null) onChanged(filter.copyWith(sort: value));
-                },
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
   }
+}
 
-  Widget _choice(String label, bool selected, VoidCallback onTap) {
-    return ChoiceChip(
-      label: Text(label),
+class _FilterLabel extends StatelessWidget {
+  final String text;
+
+  const _FilterLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: TextStyle(
+        color: OriaTheme.muted,
+        fontSize: 10,
+        fontWeight: FontWeight.w900,
+        letterSpacing: 0.6,
+      ),
+    );
+  }
+}
+
+class _SegmentedFilter<T> extends StatelessWidget {
+  final T selected;
+  final List<(T, String)> options;
+  final ValueChanged<T> onSelected;
+
+  const _SegmentedFilter({
+    required this.selected,
+    required this.options,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: OriaTheme.surfaceAlt,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(
+        children: [
+          for (final (value, label) in options)
+            Expanded(
+              child: _SegmentedFilterOption(
+                label: label,
+                selected: selected == value,
+                onTap: () => onSelected(value),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SegmentedFilterOption extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SegmentedFilterOption({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
       selected: selected,
-      showCheckmark: false,
-      onSelected: (_) => onTap(),
-      selectedColor: OriaTheme.blueFill,
-      backgroundColor: OriaTheme.surfaceAlt,
-      side: BorderSide.none,
-      labelStyle: TextStyle(
-        // Mesmo padrão dos outros seletores: texto branco sobre blueFill.
-        color: selected ? Colors.white : OriaTheme.blueDark,
-        fontWeight: FontWeight.w800,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? OriaTheme.blueFill : Colors.transparent,
+        borderRadius: BorderRadius.circular(11),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    color: selected ? Colors.white : OriaTheme.text,
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -375,7 +465,8 @@ class _NoResults extends StatelessWidget {
           Text(
             'Nenhum lançamento encontrado com esses filtros.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w700),
+            style:
+                TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           TextButton(onPressed: onClear, child: const Text('Limpar filtros')),

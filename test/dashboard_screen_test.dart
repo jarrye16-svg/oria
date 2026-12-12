@@ -65,6 +65,8 @@ void main() {
       ),
     ));
 
+    expect(find.byTooltip('Atualizar painel'), findsNothing);
+
     final cards = {
       for (final card
           in tester.widgetList<SummaryCard>(find.byType(SummaryCard)))

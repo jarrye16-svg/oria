@@ -124,7 +124,7 @@ class DashboardScreen extends StatelessWidget {
       child: RefreshIndicator(
         onRefresh: onRefresh,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 120),
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 168),
           children: [
             _HeroHeader(
               houseName: house.name,
@@ -305,8 +305,7 @@ class _PaymentProgress extends StatelessWidget {
               style:
                   const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
           const Divider(height: 24),
-          Text('Saldo realizado',
-              style: TextStyle(color: OriaTheme.muted)),
+          Text('Saldo realizado', style: TextStyle(color: OriaTheme.muted)),
           Text(money(realizedBalance),
               style: TextStyle(
                   fontWeight: FontWeight.w800,
@@ -379,15 +378,35 @@ class _HeroHeader extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Flexible(
-                          child: Text(
-                            houseName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.6,
+                          child: Tooltip(
+                            message: houseName,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(6),
+                              onTap: () => showDialog<void>(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  title: const Text('Casa atual'),
+                                  content: SelectableText(houseName),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(),
+                                      child: const Text('Fechar'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              child: Text(
+                                houseName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: -0.6,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -409,15 +428,6 @@ class _HeroHeader extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
-              IconButton.filled(
-                style: IconButton.styleFrom(
-                  backgroundColor: Colors.white.withValues(alpha: 0.16),
-                  foregroundColor: Colors.white,
-                ),
-                tooltip: 'Atualizar painel',
-                onPressed: onRefresh,
-                icon: const Icon(Icons.refresh_rounded),
               ),
             ],
           ),
@@ -509,20 +519,22 @@ class _ModeShortcutCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Column(
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
                     onPressed: onAdd,
+                    tooltip: 'Novo lançamento em ${_simpleModeLabel(mode)}',
                     icon: const Icon(Icons.add_rounded),
                     style: IconButton.styleFrom(
                       backgroundColor: OriaTheme.surfaceAlt,
                       foregroundColor: OriaTheme.blue,
                     ),
                   ),
-                  const SizedBox(height: 8),
                   Icon(
                     Icons.chevron_right_rounded,
                     color: OriaTheme.muted,
+                    semanticLabel: 'Abrir ${_simpleModeLabel(mode)}',
                   ),
                 ],
               ),
@@ -625,12 +637,12 @@ class _RecentEntryTile extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: entry.isIncome
-                  ? OriaTheme.successSoft
-                  : OriaTheme.dangerSoft,
+              color:
+                  entry.isIncome ? OriaTheme.successSoft : OriaTheme.dangerSoft,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: OriaIcon(entry.isIncome ? OriaGlyph.income : OriaGlyph.expense,
+            child: OriaIcon(
+              entry.isIncome ? OriaGlyph.income : OriaGlyph.expense,
               color: entry.isIncome ? OriaTheme.success : OriaTheme.danger,
             ),
           ),

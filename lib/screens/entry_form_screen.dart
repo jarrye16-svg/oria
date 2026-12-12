@@ -129,15 +129,12 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
     _titleController = TextEditingController(text: entry?.title ?? '');
     _amountController = TextEditingController(
-      text: entry == null
-          ? ''
-          : entry.amount.toStringAsFixed(2).replaceAll('.', ','),
+      text: entry == null ? '' : formatMoneyInputValue(entry.amount),
     );
     _notesController = TextEditingController(text: entry?.notes ?? '');
     _installmentCountController = TextEditingController(text: '2');
 
-    _mode =
-        entry?.mode ??
+    _mode = entry?.mode ??
         widget.initialMode ??
         (entry?.type == EntryType.income
             ? EntryMode.income
@@ -147,9 +144,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     _groupId = entry?.groupId ?? _defaultGroupId(_type, _mode);
     _cardId = entry?.cardId ?? widget.initialCardId;
     _goalId = entry?.goalId;
-    _incomeDestination = entry?.goalId != null && _mode == EntryMode.income
-        ? 'goal'
-        : 'home';
+    _incomeDestination =
+        entry?.goalId != null && _mode == EntryMode.income ? 'goal' : 'home';
     _dueDate = entry?.dueDate;
     _isRecurring = entry?.isRecurring ?? false;
 
@@ -318,13 +314,6 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     }
   }
 
-  OriaCardModel? _selectedCard() {
-    for (final card in _cards) {
-      if (card.id == _cardId) return card;
-    }
-    return null;
-  }
-
   Future<void> _save() async {
     if (_saving) return;
     if (!_formKey.currentState!.validate()) return;
@@ -354,12 +343,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
     try {
       final amount = parseMoney(_amountController.text);
-      final selectedCard = _selectedCard();
-      final entryTitle = _isCard
-          ? (selectedCard == null
-                ? 'Cartão de crédito'
-                : _entryCardDisplayName(selectedCard))
-          : _titleController.text.trim();
+      final entryTitle = _titleController.text.trim();
 
       if (_isInstallmentPlan && _usesTag && widget.entry == null) {
         final installmentCount =
@@ -455,7 +439,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
       await _service.deleteEntry(entry.id);
     } catch (error) {
       if (mounted) {
-        setState(() => _saveError = 'Não foi excluído. ${friendlyError(error)}');
+        setState(
+            () => _saveError = 'Não foi excluído. ${friendlyError(error)}');
       }
       return;
     } finally {
@@ -489,9 +474,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filteredGroups = _groups
-        .where((group) => group.kind == _type)
-        .toList();
+    final filteredGroups =
+        _groups.where((group) => group.kind == _type).toList();
 
     if (_choosesCategory &&
         _groupId != null &&
@@ -548,45 +532,56 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
 
                 const SizedBox(height: 18),
 
-                if (!_isCard) ...[
-                  TextFormField(
-                    controller: _titleController,
-                    textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(
-                      labelText: 'Nome',
-                      hintText: _hintForMode(),
-                      prefixIcon: const Icon(Icons.edit_rounded),
-                    ),
-                    validator: (value) =>
-                        (value == null || value.trim().isEmpty)
-                        ? 'Informe o nome.'
+                TextFormField(
+                  controller: _titleController,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(
+                    labelText: _isCard ? 'Nome da compra' : 'Nome',
+                    hintText:
+                        _isCard ? 'Ex.: Mercado ou streaming' : _hintForMode(),
+                    helperText: _isCard
+                        ? 'A compra aparecerá com este nome na fatura e no Mês.'
                         : null,
+                    prefixIcon: const Icon(Icons.edit_rounded),
                   ),
-                  const SizedBox(height: 12),
-                ],
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? 'Informe o nome.'
+                      : null,
+                ),
+                const SizedBox(height: 12),
 
                 TextFormField(
                   controller: _amountController,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
+                  inputFormatters: const [MoneyInputFormatter()],
                   textInputAction: TextInputAction.next,
-                  onChanged: _isInstallmentPlan
-                      ? (_) => setState(() {})
-                      : null,
+                  onChanged: _isInstallmentPlan ? (_) => setState(() {}) : null,
                   decoration: InputDecoration(
-                    labelText: _isInstallmentPlan
-                        ? 'Valor de cada parcela'
-                        : 'Valor',
+                    labelText:
+                        _isInstallmentPlan ? 'Valor de cada parcela' : 'Valor',
                     helperText: _isInstallmentPlan
                         ? 'Esse valor será lançado em cada mês.'
                         : null,
                     prefixText: 'R\$ ',
                     prefixIcon: const Icon(Icons.payments_rounded),
                   ),
-                  validator: (value) => parseMoney(value ?? '') <= 0
-                      ? 'Informe um valor válido.'
-                      : null,
+                  validator: (value) {
+                    final raw = value?.trim() ?? '';
+                    if (raw.isEmpty) return 'Informe o valor.';
+                    final amount = tryParseMoney(raw);
+                    if (amount == null) {
+                      return 'Use números e até duas casas decimais.';
+                    }
+                    if (amount <= 0) {
+                      return 'O valor precisa ser maior que zero.';
+                    }
+                    if (amount > 9999999999.99) {
+                      return 'O valor ultrapassa o limite permitido.';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 12),
 
@@ -598,10 +593,10 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                     onChanged: _saving
                         ? null
                         : (received) => setState(
-                            () => _status = received
-                                ? EntryStatus.paid
-                                : EntryStatus.pending,
-                          ),
+                              () => _status = received
+                                  ? EntryStatus.paid
+                                  : EntryStatus.pending,
+                            ),
                   ),
                   _IncomeDestinationPicker(
                     selected: _incomeDestination,
@@ -659,7 +654,8 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                     initialValue: _cardId,
                     decoration: const InputDecoration(
                       labelText: 'Cartão lançado',
-                      helperText: 'Usaremos o cartão selecionado como nome',
+                      helperText:
+                          'A compra será vinculada à fatura deste cartão.',
                       prefixIcon: OriaIcon(OriaGlyph.cards),
                     ),
                     items: _cards
@@ -713,11 +709,26 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.event_rounded),
-                    title: const Text('Data'),
+                    title: const Text('Data de vencimento'),
                     subtitle: Text(dateLabel(_dueDate)),
                     trailing: TextButton(
                       onPressed: _pickDate,
                       child: const Text('Escolher'),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    _dueDate != null &&
+                            (_dueDate!.year != widget.month.year ||
+                                _dueDate!.month != widget.month.month)
+                        ? 'Este lançamento continuará em ${monthLabel(widget.month)}. A data escolhida muda apenas o vencimento.'
+                        : 'O lançamento fica em ${monthLabel(widget.month)}; a data acima é o vencimento.',
+                    style: TextStyle(
+                      color: OriaTheme.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -737,23 +748,23 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 ),
                 const SizedBox(height: 12),
 
-                // Compras no cartão não são copiadas por Preparar próximo mês
+                // Compras no cartão e parcelas não são copiadas automaticamente.
                 // (a fatura soma só o próprio mês): a opção não aparece.
                 if (!_isCard)
-                SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Repetir todo mês'),
-                  subtitle: Text(
-                    _isIncome
-                        ? 'Para entradas que se repetem, como salário.'
-                        : 'Para contas e gastos que continuam sem prazo final.',
+                  SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Repetir todo mês'),
+                    subtitle: Text(
+                      _isIncome
+                          ? 'A próxima entrada será criada automaticamente ao abrir o Oria no mês atual.'
+                          : 'A próxima conta será criada automaticamente ao abrir o Oria no mês atual.',
+                    ),
+                    value: _isRecurring,
+                    onChanged: (value) => setState(() {
+                      _isRecurring = value;
+                      if (value) _isInstallmentPlan = false;
+                    }),
                   ),
-                  value: _isRecurring,
-                  onChanged: (value) => setState(() {
-                    _isRecurring = value;
-                    if (value) _isInstallmentPlan = false;
-                  }),
-                ),
                 if (_usesTag && widget.entry == null) ...[
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
@@ -994,7 +1005,8 @@ class _IncomeDestinationPicker extends StatelessWidget {
             ChoiceChip(
               selected: selected == 'goal',
               showCheckmark: false,
-              avatar: OriaIcon(OriaGlyph.reserve,
+              avatar: OriaIcon(
+                OriaGlyph.reserve,
                 size: 18,
                 color: selected == 'goal' ? Colors.white : OriaTheme.blue,
               ),

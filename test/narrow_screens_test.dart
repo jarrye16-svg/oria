@@ -37,7 +37,8 @@ const _groups = [
 ];
 
 Entry _entry(String id, String title, double amount, String type, String status,
-    String group) {
+    String? group,
+    {String? mode, String? cardId}) {
   return Entry.fromMap({
     'id': id,
     'house_id': 'h1',
@@ -48,6 +49,8 @@ Entry _entry(String id, String title, double amount, String type, String status,
     'status': status,
     'competence_month': '2026-12-01',
     'due_date': '2026-12-10',
+    'mode': mode,
+    'card_id': cardId,
   });
 }
 
@@ -88,6 +91,31 @@ void main() {
 
       expect(find.text('Buscar por nome ou valor'), findsOneWidget);
       expect(find.text('Pendentes'), findsOneWidget);
+      expect(find.text('VISÃO DO MÊS'), findsNothing);
+      expect(find.text('Fechamento mensal'), findsNothing);
+
+      await tester.tap(find.text('Entradas'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.textContaining('1 de 3 lançamento'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('1 de 3 lançamento'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Saídas'));
+      await tester.tap(find.text('Saídas'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.textContaining('2 de 3 lançamento'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('2 de 3 lançamento'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Todos').first);
+      await tester.tap(find.text('Todos').first);
+      await tester.pumpAndSettle();
       // Os filtros ocupam boa parte da primeira tela do celular, então os
       // lançamentos aparecem depois da rolagem (como em uso real).
       await tester.scrollUntilVisible(
@@ -127,6 +155,47 @@ void main() {
       );
       expect(find.text('Conta de luz'), findsNothing);
       expect(find.text('Mercado'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('Mês mostra lançamento sem categoria em ${width.toInt()} px',
+        (tester) async {
+      await _phone(tester, width);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: MonthScreen(
+            house: _house,
+            month: DateTime(2027, 4),
+            groups: _groups,
+            entries: [
+              _entry('orphan', 'Celular fictício', 290, 'expense', 'pending',
+                  null),
+              _entry('card-purchase', 'Compra fictícia do cartão', 150,
+                  'expense', 'pending', 'g2',
+                  mode: 'card_invoice', cardId: 'card-id-ficticio'),
+            ],
+            loading: false,
+            error: null,
+            onPreviousMonth: () {},
+            onNextMonth: () {},
+            onRefresh: () async {},
+            onEdit: (_) {},
+          ),
+        ),
+      ));
+      await tester.scrollUntilVisible(
+        find.text('Celular fictício'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Sem grupo'), findsOneWidget);
+      expect(find.text('Celular fictício'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Compra fictícia do cartão'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Compra fictícia do cartão'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
