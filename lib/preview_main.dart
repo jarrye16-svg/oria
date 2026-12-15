@@ -9,7 +9,6 @@ import 'app/theme_controller.dart';
 import 'core/browser_chrome.dart';
 import 'core/preview_config.dart';
 import 'preview/demo_data.dart';
-import 'screens/auth_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
