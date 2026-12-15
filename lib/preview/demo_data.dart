@@ -9,6 +9,12 @@ import '../models/house.dart';
 
 const demoHouse =
     House(id: 'casa-exemplo', name: 'Família Aurora', role: 'admin');
+const personalDemoHouse =
+    House(id: 'espaco-pessoal-exemplo', name: 'Minhas finanças', role: 'admin');
+const travelDemoHouse = House(
+    id: 'espaco-viagem-exemplo', name: 'Viagem em família', role: 'member');
+const demoHouses = [demoHouse, personalDemoHouse, travelDemoHouse];
+
 const user = '7729a2c3-1067-4716-9978-f70935aca0f4';
 const email = 'conta@example.com';
 final today = DateTime.now();
@@ -16,10 +22,10 @@ final month = DateTime(today.year, today.month);
 
 Map<String, dynamic> entry(String id, DateTime period, String title, num amount,
         String type, String status, String group, int day,
-        {String? card, bool recurring = false}) =>
+        {String? card, bool recurring = false, House house = demoHouse}) =>
     {
       'id': id,
-      'house_id': demoHouse.id,
+      'house_id': house.id,
       'title': title,
       'amount': amount,
       'type': type,
@@ -59,6 +65,14 @@ final entries = [
       card: 'inter'),
   entry(
       '10', month, 'Combustível', 312.50, 'expense', 'paid', 'transporte', 11),
+  entry('p01', month, 'Trabalho autônomo', 2870, 'income', 'paid', 'renda', 8,
+      house: personalDemoHouse),
+  entry(
+      'p02', month, 'Curso de fotografia', 210, 'expense', 'paid', 'saude', 12,
+      house: personalDemoHouse),
+  entry('v01', month, 'Hospedagem da viagem', 980, 'expense', 'pending', 'casa',
+      16,
+      house: travelDemoHouse),
   for (var index = 1; index <= 5; index++) ...[
     entry('i$index', DateTime(month.year, month.month - index), 'Renda da casa',
         9260 - index * 85, 'income', 'paid', 'renda', 6),
@@ -73,7 +87,7 @@ final entries = [
   ],
 ];
 
-List<Map<String, dynamic>> groups() => [
+List<Map<String, dynamic>> groups(House house) => [
       for (final (id, name, kind, color) in [
         ('renda', 'Renda', 'income', '#15803D'),
         ('casa', 'Moradia', 'expense', '#2453D4'),
@@ -84,54 +98,59 @@ List<Map<String, dynamic>> groups() => [
       ])
         {
           'id': id,
-          'house_id': demoHouse.id,
+          'house_id': house.id,
           'name': name,
           'kind': kind,
           'color': color,
         }
     ];
 
-List<Map<String, dynamic>> cards() => [
-      for (final (id, bank, owner, close, due, limit) in [
-        ('nubank', 'Nubank', 'Marina', 11, 21, 6000),
-        ('inter', 'Inter', 'Rafa', 3, 12, 4800),
-      ])
-        {
-          'id': id,
-          'house_id': demoHouse.id,
-          'name': id == 'nubank' ? 'Roxinho' : 'Laranjinha',
-          'bank_name': bank,
-          'owner_name': owner,
-          'closing_day': close,
-          'due_day': due,
-          'limit_amount': limit,
-          'is_active': true,
-        }
-    ];
+List<Map<String, dynamic>> cards(House house) => house == demoHouse
+    ? [
+        for (final (id, bank, owner, close, due, limit) in [
+          ('nubank', 'Nubank', 'Marina', 11, 21, 6000),
+          ('inter', 'Inter', 'Rafa', 3, 12, 4800),
+        ])
+          {
+            'id': id,
+            'house_id': house.id,
+            'name': id == 'nubank' ? 'Roxinho' : 'Laranjinha',
+            'bank_name': bank,
+            'owner_name': owner,
+            'closing_day': close,
+            'due_day': due,
+            'limit_amount': limit,
+            'is_active': true,
+          }
+      ]
+    : [];
 
-List<Map<String, dynamic>> goals() => [
-      for (final (id, title, target, saved) in [
-        ('reserva', 'Reserva de emergência', 12000, 6850),
-        ('viagem', 'Viagem em família', 4800, 2760),
-        ('casa', 'Reforma da cozinha', 2500, 2500),
-      ])
-        {
-          'id': id,
-          'house_id': demoHouse.id,
-          'name': title,
-          'owner_name': 'Casa',
-          'target_date': isoDate(DateTime(month.year, month.month + 8, 1)),
-          'target_amount': target,
-          'current_amount': saved,
-          'is_active': true,
-        }
-    ];
+List<Map<String, dynamic>> goals(House house) => house == demoHouse
+    ? [
+        for (final (id, title, target, saved) in [
+          ('reserva', 'Reserva de emergência', 12000, 6850),
+          ('viagem', 'Viagem em família', 4800, 2760),
+          ('casa', 'Reforma da cozinha', 2500, 2500),
+        ])
+          {
+            'id': id,
+            'house_id': house.id,
+            'name': title,
+            'owner_name': 'Casa',
+            'target_date': isoDate(DateTime(month.year, month.month + 8, 1)),
+            'target_amount': target,
+            'current_amount': saved,
+            'is_active': true,
+          }
+      ]
+    : [];
 
-List<Map<String, dynamic>> selectEntries(Uri uri) {
+List<Map<String, dynamic>> selectEntries(Uri uri, House house) {
   final query = uri.queryParametersAll;
   if ((query['offset']?.firstOrNull ?? '0') != '0') return [];
   if (query.containsKey('goal_id')) return [];
   return entries.where((record) {
+    if (record['house_id'] != house.id) return false;
     for (final field in ['competence_month', 'type', 'card_id', 'mode']) {
       for (final filter in query[field] ?? <String>[]) {
         final value = '${record[field]}';
@@ -177,17 +196,22 @@ Object? fixture(http.Request request) {
       },
     };
   }
+  final houseFilter = request.url.queryParameters['house_id'];
+  final house =
+      demoHouses.where((house) => houseFilter == 'eq.${house.id}').firstOrNull;
   switch (name) {
     case 'entries':
-      return selectEntries(request.url);
+      return house == null ? [] : selectEntries(request.url, house);
     case 'entry_groups':
-      return groups();
+      return house == null ? [] : groups(house);
     case 'financial_cards':
-      return cards();
+      return house == null ? [] : cards(house);
     case 'goals':
-      return goals();
+      return house == null ? [] : goals(house);
     case 'goal_movements':
-      if ((request.url.queryParameters['offset'] ?? '0') != '0') return [];
+      if ((request.url.queryParameters['offset'] ?? '0') != '0' ||
+          !{'eq.reserva', 'eq.viagem', 'eq.casa'}
+              .contains(request.url.queryParameters['goal_id'])) return [];
       return [
         {
           'id': 'ag01',
@@ -198,16 +222,20 @@ Object? fixture(http.Request request) {
         },
       ];
     case 'get_house_access':
+      final parameters = jsonDecode(request.body) as Map<String, dynamic>;
+      final spaceId = parameters['p_house_id'];
+      final known = demoHouses.any((space) => space.id == spaceId);
       return {
-        'house_id': demoHouse.id,
-        'status': 'ativa',
-        'can_read': true,
-        'can_write': true,
+        'house_id': spaceId,
+        'status': known ? 'ativa' : 'cancelada',
+        'can_read': known,
+        'can_write': false,
         'trial_days_remaining': 0,
       };
     case 'get_my_houses':
       return [
-        {'id': demoHouse.id, 'name': demoHouse.name, 'role': 'admin'}
+        for (final space in demoHouses)
+          {'house_id': space.id, 'house_name': space.name, 'role': space.role},
       ];
     case 'get_push_device_state':
       return false;

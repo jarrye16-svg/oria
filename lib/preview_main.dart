@@ -10,7 +10,6 @@ import 'core/browser_chrome.dart';
 import 'core/preview_config.dart';
 import 'preview/demo_data.dart';
 import 'screens/auth_gate.dart';
-import 'screens/shell_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,6 +51,11 @@ Future<void> main() async {
   );
 
   if (config.mock) {
+    final preferences = await SharedPreferences.getInstance();
+    final key = 'oria.lastHouse.$user';
+    if (!preferences.containsKey(key)) {
+      await preferences.setString(key, demoHouse.id);
+    }
     await Supabase.instance.client.auth.signInWithPassword(
       email: email,
       password: 'preview-fixture',
@@ -61,7 +65,6 @@ Future<void> main() async {
       String.fromEnvironment('ORIA_PREVIEW_COMMIT', defaultValue: 'local');
   final suffix = config.mock ? ' · Dados fictícios' : '';
   runApp(OriaApp(
-    home: config.mock ? const ShellScreen(house: demoHouse) : const AuthGate(),
     previewLabel:
         'ORIA PREVIEW · Ambiente de homologação\n$previewVersion · $commit$suffix',
   ));
