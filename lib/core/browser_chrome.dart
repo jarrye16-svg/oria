@@ -1,7 +1,7 @@
 import 'browser_chrome_stub.dart'
     if (dart.library.js_interop) 'browser_chrome_web.dart' as impl;
 
-/// Tira o aviso "Carregando o Oria…" do index.html (só na web).
+/// Tira o aviso "Carregando o Ovinci…" do index.html (só na web).
 void hideStartupLoading() => impl.hideStartupLoading();
 
 /// Ajusta a cor da barra do navegador (e da barra de status do iPhone, no

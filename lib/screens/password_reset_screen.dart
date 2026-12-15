@@ -52,7 +52,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
 
       setState(() {
         _success = true;
-        _message = 'Senha alterada com sucesso. Você já pode continuar usando o Oria.';
+        _message = 'Senha alterada com sucesso. Você já pode continuar usando o Ovinci.';
       });
 
       await Future<void>.delayed(const Duration(milliseconds: 900));
@@ -119,7 +119,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Digite uma nova senha para acessar o Oria.',
+                            'Digite uma nova senha para acessar o Ovinci.',
                             style: TextStyle(color: OriaTheme.muted, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 20),

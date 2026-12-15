@@ -17,7 +17,7 @@ class OriaApp extends StatelessWidget {
       controller: OriaThemeController.instance,
       builder: (context, mode) {
         return MaterialApp(
-          title: previewLabel == null ? 'Oria' : 'Oria Preview',
+          title: previewLabel == null ? 'Ovinci' : 'Ovinci Preview',
           debugShowCheckedModeBanner: false,
           theme: OriaTheme.light(),
           darkTheme: OriaTheme.dark(),

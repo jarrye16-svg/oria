@@ -61,7 +61,7 @@ class MissingConfigApp extends StatelessWidget {
                     ),
                     SizedBox(height: 12),
                     Text(
-                      'Informe SUPABASE_URL e SUPABASE_ANON_KEY usando --dart-define para iniciar o Oria.',
+                      'Informe SUPABASE_URL e SUPABASE_ANON_KEY usando --dart-define para iniciar o Ovinci.',
                     ),
                     SizedBox(height: 12),
                     SelectableText(

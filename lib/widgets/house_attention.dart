@@ -123,7 +123,7 @@ class _HouseAttentionState extends State<HouseAttention> {
                   contentPadding: EdgeInsets.zero,
                   title: const Text('Enviar também como notificação'),
                   subtitle: const Text(
-                      'Os tipos abaixo serão enviados aos aparelhos autorizados. Os valores ficam no Oria.'),
+                      'Os tipos abaixo serão enviados aos aparelhos autorizados. Os valores ficam no Ovinci.'),
                   value: sendPush,
                   onChanged: (value) => redraw(() => sendPush = value),
                 ),

@@ -55,7 +55,7 @@ class _LoginScreenState extends State<LoginScreen>
 
     // Em convite, comecamos em Entrar.
     // Se o e-mail ja existir no Supabase, tentar "Criar acesso" gera confusao.
-    // Quem nunca usou o Oria ainda pode tocar em "Criar novo acesso".
+    // Quem nunca usou o Ovinci ainda pode tocar em "Criar novo acesso".
     if (widget.inviteMode) {
       _creating = false;
     }
@@ -472,7 +472,7 @@ class _LoginScreenState extends State<LoginScreen>
 
       if (message.contains('already registered') ||
           message.contains('user already registered')) {
-        return 'Esse e-mail já tem cadastro no Oria. Entramos no modo Entrar: use a senha antiga ou toque em Esqueci minha senha.';
+        return 'Esse e-mail já tem cadastro no Ovinci. Entramos no modo Entrar: use a senha antiga ou toque em Esqueci minha senha.';
       }
 
       if (message.contains('password')) {
@@ -492,7 +492,7 @@ class _LoginScreenState extends State<LoginScreen>
 
     if (raw.contains('already registered') ||
         raw.contains('user already registered')) {
-      return 'Esse e-mail já tem cadastro no Oria. Entramos no modo Entrar: use a senha antiga ou toque em Esqueci minha senha.';
+      return 'Esse e-mail já tem cadastro no Ovinci. Entramos no modo Entrar: use a senha antiga ou toque em Esqueci minha senha.';
     }
 
     if (raw.contains('invalid login credentials')) {
@@ -609,7 +609,7 @@ class _LoginCard extends StatelessWidget {
                       ? 'Digite o código para confirmar que este e-mail é seu.'
                       : 'Digite abaixo o código recebido para continuar com a troca da senha.')
                   : (state.widget.inviteMode
-                      ? 'Você recebeu um convite. Se já usou o Oria, entre com sua senha. Se for novo, crie o acesso.'
+                      ? 'Você recebeu um convite. Se já usou o Ovinci, entre com sua senha. Se for novo, crie o acesso.'
                       : 'Acesse o controle financeiro da casa.'),
               style: TextStyle(
                 color: OriaTheme.muted,

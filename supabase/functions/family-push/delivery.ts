@@ -25,7 +25,7 @@ const messages = new Map<string, [string, string]>([
   ['goal_deposit', ['Seu porquinho cresceu!', 'Um novo aporte foi realizado em uma das suas metas.']],
   ['goal_withdrawal', ['Porquinho atualizado', 'Uma retirada foi realizada em uma das suas metas.']],
   ['goal_completed', ['Meta conquistada! 🎉', 'Vocês alcançaram mais um objetivo financeiro.']],
-  ['device_test', ['Teste do Oria', 'As notificações do Oria chegaram neste aparelho.']],
+  ['device_test', ['Teste do Ovinci', 'As notificações do Ovinci chegaram neste aparelho.']],
 ]);
 
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;

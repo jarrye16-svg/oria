@@ -134,7 +134,7 @@ class _EntryBackupScreenState extends State<EntryBackupScreen> {
           padding: const EdgeInsets.all(18),
           children: [
             const Text(
-              'Baixe um CSV de backup ou selecione um arquivo exportado pelo Oria nesta casa. A restauração atualiza lançamentos com o mesmo identificador e preserva os demais.',
+              'Baixe um CSV de backup ou selecione um arquivo exportado pelo Ovinci nesta casa. A restauração atualiza lançamentos com o mesmo identificador e preserva os demais.',
             ),
             const SizedBox(height: 8),
             const Text(
@@ -167,7 +167,7 @@ class _EntryBackupScreenState extends State<EntryBackupScreen> {
                   onChanged: (_) => setState(() => _preview = null),
                   decoration: const InputDecoration(
                     labelText: 'CSV de restauração',
-                    hintText: 'Cole aqui um CSV exportado pelo Oria',
+                    hintText: 'Cole aqui um CSV exportado pelo Ovinci',
                   ),
                 ),
                 Wrap(

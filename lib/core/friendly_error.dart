@@ -6,7 +6,7 @@ const connectionErrorMessage =
     'Não consegui falar com o servidor. Confira sua internet e tente novamente.';
 
 const timeoutErrorMessage =
-    'A conexão demorou demais e o Oria parou de esperar. '
+    'A conexão demorou demais e o Ovinci parou de esperar. '
     'Confira se a alteração já apareceu antes de tentar de novo.';
 
 bool isConnectionError(Object error) {

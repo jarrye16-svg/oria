@@ -251,7 +251,7 @@ void main() {
       await _phone(tester, width);
       await tester.pumpWidget(const MaterialApp(home: PublicShareScreen()));
       await tester.pump();
-      expect(find.text('Convide alguém para usar o Oria'), findsOneWidget);
+      expect(find.text('Convide alguém para usar o Ovinci'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

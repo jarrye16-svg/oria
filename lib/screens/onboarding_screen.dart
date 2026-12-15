@@ -53,7 +53,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         (uri.scheme != 'https' && uri.scheme != 'http') ||
         !isOriaLink(uri) ||
         (join?.isNotEmpty != true && invite?.isNotEmpty != true)) {
-      setState(() => _error = 'Cole um link de convite válido do Oria.');
+      setState(() => _error = 'Cole um link de convite válido do Ovinci.');
       return;
     }
     await Navigator.of(context).push<void>(
@@ -122,11 +122,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       setState(
         () => _error = created
             ? 'A casa foi criada, mas não consegui abri-la agora. '
-                'Recarregue o Oria para entrar nela; não crie outra.'
+                'Recarregue o Ovinci para entrar nela; não crie outra.'
             : appeared == false
                 ? 'A casa não foi criada. ${friendlyError(error)}'
                 : 'A conexão falhou e a casa pode ter sido criada. '
-                    'Recarregue o Oria e confira antes de tentar de novo.',
+                    'Recarregue o Ovinci e confira antes de tentar de novo.',
       );
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -218,7 +218,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Escolha uma opção para organizar as finanças no Oria.',
+                          'Escolha uma opção para organizar as finanças no Ovinci.',
                           style: TextStyle(
                             color: OriaTheme.muted,
                             fontWeight: FontWeight.w600,

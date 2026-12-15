@@ -11,13 +11,13 @@ class PlansScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Planos do Oria')),
+        appBar: AppBar(title: const Text('Planos do Ovinci')),
         body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
               const PageIntro(
-                eyebrow: 'ORIA PREMIUM',
+                eyebrow: 'OVINCI PREMIUM',
                 title: 'Continue cuidando da sua casa',
                 subtitle:
                     'Seus dados e relatórios continuam disponíveis. Escolha um plano para voltar a criar e editar.',
@@ -33,7 +33,7 @@ class PlansScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Oria para sua família',
+                    const Text('Ovinci para sua família',
                         style: TextStyle(
                             fontSize: 20, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
@@ -92,7 +92,7 @@ class _ComingSoonScreen extends StatelessWidget {
                         TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
                 SizedBox(height: 8),
                 Text(
-                  'A assinatura do Oria estará disponível em breve. Seus dados continuam acessíveis e seguros.',
+                  'A assinatura do Ovinci estará disponível em breve. Seus dados continuam acessíveis e seguros.',
                   textAlign: TextAlign.center,
                 ),
               ],

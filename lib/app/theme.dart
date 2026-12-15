@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/browser_chrome.dart';
 
-/// Cores do Oria para um tema (claro ou escuro).
+/// Cores do Ovinci para um tema (claro ou escuro).
 ///
 /// O tema claro guarda exatamente as cores que o app já usava. O escuro tem
 /// uma correspondente para cada uma delas.

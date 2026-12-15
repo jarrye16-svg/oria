@@ -20,7 +20,7 @@ Future<void> main() async {
       home: Scaffold(
         body: Center(
             child:
-                Text('ORIA PREVIEW · Ambiente de homologação indisponível.')),
+                Text('OVINCI PREVIEW · Ambiente de homologação indisponível.')),
       ),
     ));
     WidgetsBinding.instance.addPostFrameCallback((_) => hideStartupLoading());
@@ -64,7 +64,7 @@ Future<void> main() async {
   runApp(OriaApp(
     home: config.mock ? const ShellScreen(house: demoHouse) : const AuthGate(),
     previewLabel:
-        'ORIA PREVIEW · Ambiente de homologação\n$previewVersion · $shortCommit$suffix',
+        'OVINCI PREVIEW · Ambiente de homologação\n$previewVersion · $shortCommit$suffix',
   ));
   WidgetsBinding.instance.addPostFrameCallback((_) => hideStartupLoading());
 }

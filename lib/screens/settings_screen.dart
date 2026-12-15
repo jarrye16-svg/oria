@@ -384,14 +384,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         icon: Icon(Icons.logout_rounded, color: OriaTheme.blue),
-        title: const Text('Sair do Oria?'),
+        title: const Text('Sair do Ovinci?'),
         content: const Text(
           'Você poderá entrar novamente com seu e-mail e senha. Os dados da casa continuarão salvos.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Continuar no Oria'),
+            child: const Text('Continuar no Ovinci'),
           ),
           FilledButton.tonal(
             onPressed: () => Navigator.of(context).pop(true),
@@ -431,7 +431,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 24),
           const _SettingsSection(
             title: 'Aparência',
-            subtitle: 'Escolha como o Oria aparece neste aparelho.',
+            subtitle: 'Escolha como o Ovinci aparece neste aparelho.',
             children: [
               Padding(
                 padding: EdgeInsets.all(14),
@@ -512,13 +512,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 18),
           _SettingsSection(
-            title: 'Indique o Oria',
+            title: 'Indique o Ovinci',
             subtitle:
                 'Compartilhe o app sem compartilhar os dados da sua casa.',
             children: [
               _SettingsTile(
                 icon: Icons.ios_share_rounded,
-                title: 'Compartilhar o Oria',
+                title: 'Compartilhar o Ovinci',
                 subtitle:
                     'A pessoa cria sua conta e pode entrar em outra família.',
                 onTap: _openPublicShare,
@@ -531,7 +531,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 14),
           Center(
             child: Text(
-              'Oria · Sua casa, seu mês, seu controle.',
+              'Ovinci · Sua casa, seu mês, seu controle.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: OriaTheme.muted,
                     fontWeight: FontWeight.w600,

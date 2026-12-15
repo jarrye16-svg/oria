@@ -50,7 +50,7 @@ void main() {
     expect(leap.due, DateTime(2028, 2, 29));
   });
 
-  test('sem calendário completo o Oria não inventa o ciclo', () {
+  test('sem calendário completo o Ovinci não inventa o ciclo', () {
     final date = DateTime(2026, 12, 1);
     expect(CardBillingCycle.forPurchase(card(null, 10), date), isNull);
     expect(CardBillingCycle.forPurchase(card(1, null), date), isNull);

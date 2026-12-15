@@ -84,9 +84,9 @@ Future<void> main(List<String> args) async {
       mock ? '' : ' ${config.url} wss://${Uri.parse(config.url).host}';
   final html = original
       .replaceFirst(productionConnections, connection)
-      .replaceFirst('<title>Oria</title>', '<title>Oria Preview</title>')
-      .replaceFirst('name="apple-mobile-web-app-title" content="Oria"',
-          'name="apple-mobile-web-app-title" content="Oria Preview"')
+      .replaceFirst('<title>Ovinci</title>', '<title>Ovinci Preview</title>')
+      .replaceFirst('name="apple-mobile-web-app-title" content="Ovinci"',
+          'name="apple-mobile-web-app-title" content="Ovinci Preview"')
       .replaceFirst(
           '</body>', '<script src="preview-register.js"></script>\n</body>');
   markup.writeAsStringSync(html);
@@ -98,9 +98,9 @@ Future<void> main(List<String> args) async {
     'id': previewPath,
     'scope': previewPath,
     'start_url': previewPath,
-    'name': 'Oria Preview',
-    'short_name': 'Oria Preview',
-    'description': 'Ambiente de homologação do Oria',
+    'name': 'Ovinci Preview',
+    'short_name': 'Ovinci Preview',
+    'description': 'Ambiente de homologação do Ovinci',
   });
   manifest.writeAsStringSync(jsonEncode(fields));
 
@@ -148,7 +148,7 @@ Future<void> main(List<String> args) async {
           (!frontend.contains(config.url) || !frontend.contains(config.key)))) {
     throw StateError('Artefato reprovado na validação de isolamento.');
   }
-  stdout.writeln('Oria Preview $previewVersion validado em $output.');
+  stdout.writeln('Ovinci Preview $previewVersion validado em $output.');
 }
 
 Future<bool> _verifyPublicKey(PreviewConfig config) async {

@@ -109,9 +109,9 @@ class _PushDeviceSettingsState extends State<PushDeviceSettings>
       PushDeviceStatus.active => 'Ativadas',
       PushDeviceStatus.inactive => 'Desativadas',
       PushDeviceStatus.blocked =>
-        'Permissão bloqueada. Libere as notificações do Oria nas configurações do navegador ou do aparelho.',
+        'Permissão bloqueada. Libere as notificações do Ovinci nas configurações do navegador ou do aparelho.',
       PushDeviceStatus.installRequired =>
-        'Adicione o Oria à Tela de Início e abra pelo ícone para ativar as notificações.',
+        'Adicione o Ovinci à Tela de Início e abra pelo ícone para ativar as notificações.',
       PushDeviceStatus.unsupported =>
         'Notificações indisponíveis neste navegador ou aplicativo.',
       PushDeviceStatus.error =>
