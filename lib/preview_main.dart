@@ -59,11 +59,12 @@ Future<void> main() async {
   }
   const commit =
       String.fromEnvironment('ORIA_PREVIEW_COMMIT', defaultValue: 'local');
+  final shortCommit = commit.length > 8 ? commit.substring(0, 8) : commit;
   final suffix = config.mock ? ' · Dados fictícios' : '';
   runApp(OriaApp(
     home: config.mock ? const ShellScreen(house: demoHouse) : const AuthGate(),
     previewLabel:
-        'ORIA PREVIEW · Ambiente de homologação\n$previewVersion · $commit$suffix',
+        'ORIA PREVIEW · Ambiente de homologação\n$previewVersion · $shortCommit$suffix',
   ));
   WidgetsBinding.instance.addPostFrameCallback((_) => hideStartupLoading());
 }
