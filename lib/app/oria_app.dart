@@ -6,7 +6,10 @@ import 'theme.dart';
 import 'theme_controller.dart';
 
 class OriaApp extends StatelessWidget {
-  const OriaApp({super.key});
+  const OriaApp({super.key, this.home = const AuthGate(), this.previewLabel});
+
+  final Widget home;
+  final String? previewLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +17,7 @@ class OriaApp extends StatelessWidget {
       controller: OriaThemeController.instance,
       builder: (context, mode) {
         return MaterialApp(
-          title: 'Oria',
+          title: previewLabel == null ? 'Oria' : 'Oria Preview',
           debugShowCheckedModeBanner: false,
           theme: OriaTheme.light(),
           darkTheme: OriaTheme.dark(),
@@ -25,9 +28,37 @@ class OriaApp extends StatelessWidget {
           locale: const Locale('pt', 'BR'),
           supportedLocales: const [Locale('pt', 'BR')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          builder: (context, child) =>
-              OriaThemeSync(child: child ?? const SizedBox.shrink()),
-          home: const AuthGate(),
+          builder: (context, child) {
+            final content = child ?? const SizedBox.shrink();
+            final label = previewLabel;
+            return OriaThemeSync(
+              child: label == null
+                  ? content
+                  : Column(
+                      children: [
+                        Material(
+                          color: const Color(0xFF312E81),
+                          child: SafeArea(
+                            bottom: false,
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 6),
+                                child: Text(label,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 11)),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Expanded(child: content),
+                      ],
+                    ),
+            );
+          },
+          home: home,
         );
       },
     );

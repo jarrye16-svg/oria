@@ -1,4 +1,3 @@
-import '../widgets/oria_icon.dart';
 import 'package:flutter/material.dart';
 
 import '../core/formatters.dart';

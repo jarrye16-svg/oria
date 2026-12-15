@@ -34,4 +34,4 @@ O remoto tinha 34 branches e não tinha `develop`. A branch `feature/multi-house
 
 ## Proteção da produção
 
-Verificações realizadas: HTTPS público, SHA-256 de um arquivo publicado, referências remotas e metadados de RLS. Durante esta etapa não houve publicação, mudança na \`main\`, escrita no S20 FE, alterações no Supabase de produção, DNS ou hospedagem. Não foram consultados dados financeiros nem executados workflows de produção.
+Verificações realizadas: HTTPS público, SHA-256 de um arquivo publicado, referências remotas e metadados de RLS. Durante esta etapa não houve publicação, mudança na `main`, escrita no S20 FE, alterações no Supabase de produção, DNS ou hospedagem. Não foram consultados dados financeiros nem executados workflows de produção.

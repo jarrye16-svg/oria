@@ -9,6 +9,7 @@ import 'push_notification_web_stub.dart'
 class PushNotificationService {
   static const attentionSupported =
       bool.fromEnvironment('ORIA_ENABLE_ATTENTION_PUSH');
+  static const _mockPreview = bool.fromEnvironment('ORIA_PREVIEW_MOCK');
 
   Future<Set<String>> getAttentionTypes(String houseId, String userId) async {
     final row = await withTimeout(supabase
@@ -31,7 +32,7 @@ class PushNotificationService {
 
   String? _publicKey;
 
-  bool get isSupported => web_push.isSupported;
+  bool get isSupported => !_mockPreview && web_push.isSupported;
 
   Future<void> prepare() async {
     if (!isSupported || _publicKey != null) return;
@@ -152,7 +153,9 @@ class PushNotificationService {
 
   static Future<void> syncAccount(String? owner) async {
     try {
-      if (web_push.isSupported) await withTimeout(web_push.syncAccount(owner));
+      if (!_mockPreview && web_push.isSupported) {
+        await withTimeout(web_push.syncAccount(owner));
+      }
     } catch (_) {
       // A storage failure does not prevent authentication.
     }

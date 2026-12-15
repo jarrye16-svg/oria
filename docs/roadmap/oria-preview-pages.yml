@@ -1,0 +1,53 @@
+# Instalar exclusivamente em jarrye16-svg/oria-preview.
+name: Publish Oria Preview
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: oria-preview-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'jarrye16-svg/oria-preview'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: jarrye16-svg/oria
+          ref: develop
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.1"
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: dart test/core_regression.dart
+      - run: flutter test
+      - name: Build verified Preview
+        env:
+          ORIA_PREVIEW_PROJECT_REF: ${{ vars.ORIA_PREVIEW_PROJECT_REF }}
+          ORIA_PREVIEW_SUPABASE_URL: ${{ vars.ORIA_PREVIEW_SUPABASE_URL }}
+          ORIA_PREVIEW_SUPABASE_PUBLIC_KEY: ${{ secrets.ORIA_PREVIEW_SUPABASE_PUBLIC_KEY }}
+        run: |
+          export ORIA_PREVIEW_COMMIT="$(git rev-parse HEAD)"
+          dart tool/build_preview.dart --staging
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/oria-preview
+  deploy:
+    if: github.repository == 'jarrye16-svg/oria-preview'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages
