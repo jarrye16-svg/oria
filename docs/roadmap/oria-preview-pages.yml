@@ -34,7 +34,11 @@ jobs:
           ORIA_PREVIEW_SUPABASE_PUBLIC_KEY: ${{ secrets.ORIA_PREVIEW_SUPABASE_PUBLIC_KEY }}
         run: |
           export ORIA_PREVIEW_COMMIT="$(git rev-parse HEAD)"
-          dart tool/build_preview.dart --staging
+          if [[ -z "$ORIA_PREVIEW_PROJECT_REF$ORIA_PREVIEW_SUPABASE_URL$ORIA_PREVIEW_SUPABASE_PUBLIC_KEY" ]]; then
+            dart tool/build_preview.dart --mock
+          else
+            dart tool/build_preview.dart --staging
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/oria-preview

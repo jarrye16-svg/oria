@@ -14,7 +14,7 @@ O Preview tem entrada Flutter própria, identificação permanente, manifesto in
 - Use um projeto Supabase próprio, vazio, com credenciais próprias. As variáveis de build são `ORIA_PREVIEW_PROJECT_REF`, `ORIA_PREVIEW_SUPABASE_URL` e `ORIA_PREVIEW_SUPABASE_PUBLIC_KEY`. O build valida o formato, exclui a referência de produção e usa o Auth do destino para conferir a chave pública.
 - Configure o endereço do Preview no Supabase Auth e restrinja os redirecionamentos ao Preview. Crie contas de teste exclusivas e use dados fictícios.
 - As migrations históricas contêm três destinos de produção. Antes da primeira execução, gere localmente a sequência com `dart tool/prepare_preview_migrations.dart <referência-do-preview>` e revise as funções Edge. A ferramenta substitui os destinos históricos e gera uma cópia em `build/` sem executar SQL. Mantenha o cron e as integrações de envio desligados até testar o isolamento.
-- Crie o repositório auxiliar `jarrye16-svg/oria-preview`. Ele pode usar o [modelo de publicação](oria-preview-pages.yml), com Pages configurado para GitHub Actions. O build lê `develop` e apenas o job de publicação tem permissões de Pages.
+- O repositório auxiliar é `jarrye16-svg/oria-preview`. Ele usa o [workflow de publicação](oria-preview-pages.yml) na branch de infraestrutura, com Pages configurado para GitHub Actions. O build lê `develop` e apenas o job de publicação tem permissões de Pages.
 - Após a primeira publicação, confirme login com contas fictícias, permissões por espaço, ausência de conexões de produção, atualização de cache e instalação em Android e iPhone reais.
 
 ## Rollback
@@ -23,4 +23,4 @@ Preserve o artefato da última execução aprovada com o SHA de `preview-info.js
 
 ## Estado atual
 
-O ambiente local usa dados fictícios. A hospedagem pública, o banco dedicado, o login integrado e o push isolado aguardam provisionamento e testes.
+A URL do Preview é https://jarrye16-svg.github.io/oria-preview/. Enquanto as três variáveis exclusivas do backend estiverem vazias, a publicação usa dados fictícios. A configuração parcial bloqueia o build. Banco dedicado, login integrado e push isolado aguardam provisionamento e testes.
