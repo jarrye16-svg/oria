@@ -4,15 +4,23 @@ import '../app/theme.dart';
 import '../core/formatters.dart';
 import '../core/status.dart';
 import '../models/entry.dart';
+import '../models/goal.dart';
 import '../models/entry_group.dart';
 import '../models/house.dart';
 import '../services/entry_service.dart';
+import '../widgets/oria_icon.dart';
 
 class ReportsScreen extends StatefulWidget {
   final House house;
   final DateTime month;
   final List<EntryGroup> groups;
+  final List<Goal> goals;
+  final Future<void> Function(DateTime)? onShare;
   final Future<List<Entry>> Function(String, DateTime)? loadHistory;
+  final ValueChanged<DateTime>? onMonthChanged;
+  final VoidCallback? onAdd;
+  final DateTime? highlightedMonth;
+  final int refreshToken;
 
   const ReportsScreen({
     super.key,
@@ -20,6 +28,12 @@ class ReportsScreen extends StatefulWidget {
     required this.month,
     required this.groups,
     this.loadHistory,
+    this.goals = const [],
+    this.onShare,
+    this.onMonthChanged,
+    this.onAdd,
+    this.highlightedMonth,
+    this.refreshToken = 0,
   });
 
   @override
@@ -34,6 +48,32 @@ class _ReportsScreenState extends State<ReportsScreen> {
   bool _loadingHistory = true;
   String? _historyError;
   int _request = 0;
+  bool _sharing = false;
+
+  Future<void> _share() async {
+    final share = widget.onShare;
+    if (share == null || _sharing) return;
+    final month = _selectedMonth;
+    setState(() => _sharing = true);
+    try {
+      await share(month);
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content:
+                  Text('Raio-X destacado em Análise para os membros da casa.')),
+        );
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content:
+                  Text('Não consegui compartilhar o Raio-X. Tente novamente.')),
+        );
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
 
   @override
   void initState() {
@@ -46,7 +86,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   void didUpdateWidget(ReportsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.house.id != widget.house.id ||
-        oldWidget.month != widget.month) {
+        oldWidget.month != widget.month ||
+        oldWidget.refreshToken != widget.refreshToken) {
       _selectedMonth = monthStart(widget.month);
       _loadHistory();
     }
@@ -120,6 +161,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   void _selectMonth(DateTime month) {
     if (_selectedMonth == month) return;
+    if (widget.onMonthChanged case final onChanged?) {
+      onChanged(month);
+      return;
+    }
     _selectedMonth = month;
     _loadHistory();
   }
@@ -146,7 +191,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
   List<_ReportRow> _byCard(List<Entry> entries) {
     final map = <String, double>{};
     for (final entry in entries.where(
-      (e) => e.mode == EntryMode.cardInvoice && e.countsInPlanned,
+      (e) =>
+          e.isExpense && e.mode == EntryMode.cardInvoice && e.countsInPlanned,
     )) {
       map[entry.title] = (map[entry.title] ?? 0) + entry.amount;
     }
@@ -215,21 +261,50 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final receivedIncome = _sum(monthEntries, (e) => e.isIncome && e.isPaid);
     final realBalance = receivedIncome - paidExpense;
 
+    final ready = !_loadingHistory && _historyError == null;
+    final hasMonthEntries = monthEntries.isNotEmpty;
+    final history = ready ? _historyPoints() : const <_MonthPoint>[];
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Controle mensal')),
+      appBar: AppBar(
+          automaticallyImplyLeading: widget.onMonthChanged == null,
+          title:
+              Text(widget.onMonthChanged == null ? 'Raio-X do mês' : 'Análise'),
+          actions: [
+            if (widget.onShare != null)
+              IconButton(
+                  onPressed: _sharing ? null : _share,
+                  tooltip: 'Destacar o Raio-X para a casa',
+                  icon: const Icon(Icons.push_pin_outlined)),
+          ]),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _loadHistory,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(18, 12, 18, 112),
             children: [
               _Header(
                 month: _selectedMonth,
-                forecast:
-                    _loadingHistory || _historyError != null ? null : forecast,
+                forecast: ready && hasMonthEntries ? forecast : null,
+                showForecast: !ready || hasMonthEntries,
                 onPrevious: () => _changeMonth(-1),
                 onNext: () => _changeMonth(1),
+                onCurrent: () => _selectMonth(monthStart(DateTime.now())),
               ),
+              if (widget.highlightedMonth case final highlight?) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: highlight == _selectedMonth
+                        ? null
+                        : () => _selectMonth(highlight),
+                    icon: const Icon(Icons.push_pin_outlined),
+                    label: Text('Raio-X destacado · ${monthLabel(highlight)}'),
+                  ),
+                ),
+              ],
               if (_loadingHistory) ...[
                 const SizedBox(height: 12),
                 const LinearProgressIndicator(),
@@ -242,12 +317,24 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     child: const Text('Tentar novamente')),
               ],
               const SizedBox(height: 14),
-              if (!_loadingHistory && _historyError == null) ...[
-                _MonthHistoryChart(
-                  points: _historyPoints(),
-                  onSelect: _selectMonth,
-                ),
+              if (ready && !hasMonthEntries) ...[
+                _EmptyAnalysis(onAdd: widget.onAdd),
                 const SizedBox(height: 14),
+              ],
+              if (ready &&
+                  (hasMonthEntries ||
+                      history.any((point) =>
+                          point.income > 0 || point.expense > 0))) ...[
+                _MonthHistoryChart(points: history, onSelect: _selectMonth),
+                const SizedBox(height: 14),
+              ],
+              if (ready && hasMonthEntries) ...[
+                Text('Controle mensal',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text('Fechamento do mês',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
                 _MonthInvoiceCard(
                   month: _selectedMonth,
                   plannedIncome: plannedIncome,
@@ -258,6 +345,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   realBalance: realBalance,
                 ),
                 const SizedBox(height: 14),
+                Text('Raio-X do mês',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 8),
                 _SummaryGrid(
                   cards: [
                     _ReportCard(
@@ -276,7 +366,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       title: 'Pago',
                       value: money(paidExpense),
                       icon: Icons.verified_rounded,
-                      good: true,
                     ),
                     _ReportCard(
                       title: 'Pendente',
@@ -293,11 +382,37 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
                 const SizedBox(height: 16),
                 _Breakdown(
-                  title: 'Por categoria',
+                  title: 'Para onde foi o dinheiro',
                   rows: _byCategory(monthEntries),
                 ),
                 const SizedBox(height: 16),
                 _Breakdown(title: 'Por cartão', rows: _byCard(monthEntries)),
+                const SizedBox(height: 16),
+                _Breakdown(
+                    title: 'A vencer',
+                    rows: monthEntries
+                        .where((entry) =>
+                            entry.isExpense &&
+                            !entry.isPaid &&
+                            entry.dueDate != null &&
+                            !entry.dueDate!.isBefore(DateTime.now().copyWith(
+                                hour: 0,
+                                minute: 0,
+                                second: 0,
+                                millisecond: 0,
+                                microsecond: 0)))
+                        .map((entry) => _ReportRow(
+                            '${entry.title} · ${dateLabel(entry.dueDate)}',
+                            entry.amount))
+                        .toList()),
+                const SizedBox(height: 16),
+                _Breakdown(
+                    title: 'O que falta nas metas',
+                    rows: widget.goals
+                        .where((goal) =>
+                            goal.isActive && goal.houseId == widget.house.id)
+                        .map((goal) => _ReportRow(goal.name, goal.remaining))
+                        .toList()),
               ],
             ],
           ),
@@ -307,17 +422,55 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 }
 
+class _EmptyAnalysis extends StatelessWidget {
+  final VoidCallback? onAdd;
+
+  const _EmptyAnalysis({this.onAdd});
+
+  @override
+  Widget build(BuildContext context) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              OriaIcon(OriaGlyph.analysis, color: OriaTheme.blue, size: 28),
+              const SizedBox(height: 12),
+              Text('Este mês ainda não tem lançamentos',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 6),
+              Text(
+                'Quando houver entradas ou despesas, você verá o fechamento e os gastos por categoria. Use as setas para consultar outro mês.',
+                style: TextStyle(color: OriaTheme.muted),
+              ),
+              if (onAdd != null) ...[
+                const SizedBox(height: 10),
+                TextButton.icon(
+                    onPressed: onAdd,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Adicionar lançamento')),
+              ],
+            ],
+          ),
+        ),
+      );
+}
+
 class _Header extends StatelessWidget {
   final DateTime month;
   final double? forecast;
+  final bool showForecast;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+  final VoidCallback onCurrent;
 
   const _Header({
     required this.month,
     required this.forecast,
+    required this.showForecast,
     required this.onPrevious,
     required this.onNext,
+    required this.onCurrent,
   });
 
   @override
@@ -366,7 +519,13 @@ class _Header extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          if (month != monthStart(DateTime.now()))
+            Center(
+                child: TextButton(
+                    onPressed: onCurrent,
+                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    child: const Text('Este mês'))),
+          if (showForecast) const SizedBox(height: 12),
           if (forecast != null)
             Text(
               forecast == 0
@@ -379,36 +538,37 @@ class _Header extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Previsão do mês',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w800,
+          if (showForecast) const SizedBox(height: 14),
+          if (showForecast)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Previsão do mês',
+                    style: TextStyle(
+                      color: Colors.white70,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  forecast == null ? '—' : money(forecast!),
-                  style: TextStyle(
-                    color: positive ? Colors.white : const Color(0xFFFFD1D1),
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
+                  const SizedBox(height: 4),
+                  Text(
+                    forecast == null ? '—' : money(forecast!),
+                    style: TextStyle(
+                      color: positive ? Colors.white : const Color(0xFFFFD1D1),
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -617,6 +777,10 @@ class _MonthInvoiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final positive = forecast >= 0;
+    final progress = plannedExpense > 0
+        ? (paidExpense / plannedExpense).clamp(0.0, 1.0).toDouble()
+        : 0.0;
+    final percent = (progress * 100).toStringAsFixed(1).replaceAll('.', ',');
 
     return Container(
       decoration: BoxDecoration(
@@ -677,6 +841,24 @@ class _MonthInvoiceCard extends StatelessWidget {
           ),
           _InvoiceLine(label: 'Já pago', value: money(paidExpense)),
           _InvoiceLine(label: 'Falta pagar', value: money(pendingExpense)),
+          if (plannedExpense > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('$percent% pago',
+                      style: TextStyle(color: OriaTheme.muted)),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 6,
+                      borderRadius: BorderRadius.circular(8),
+                      color: OriaTheme.blue,
+                      backgroundColor: OriaTheme.surfaceAlt),
+                ],
+              ),
+            ),
           const Divider(height: 1),
           Padding(
             padding: const EdgeInsets.all(18),
@@ -684,7 +866,7 @@ class _MonthInvoiceCard extends StatelessWidget {
               children: [
                 const Expanded(
                   child: Text(
-                    'Resumo do mês',
+                    'Saldo previsto',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                   ),
                 ),

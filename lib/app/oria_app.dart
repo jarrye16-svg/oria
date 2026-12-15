@@ -10,9 +10,9 @@ class OriaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: OriaThemeController.instance,
-      builder: (context, mode, _) {
+    return OriaThemeSchedule(
+      controller: OriaThemeController.instance,
+      builder: (context, mode) {
         return MaterialApp(
           title: 'Oria',
           debugShowCheckedModeBanner: false,

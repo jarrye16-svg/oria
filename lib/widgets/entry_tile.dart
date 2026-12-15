@@ -7,6 +7,7 @@ import '../core/request_id.dart';
 import '../core/status.dart';
 import '../models/entry.dart';
 import '../services/entry_service.dart';
+import 'confirm_entry_deletion.dart';
 
 class EntryTile extends StatefulWidget {
   final Entry entry;
@@ -108,47 +109,23 @@ class _EntryTileState extends State<EntryTile> {
   }
 
   Future<void> _deleteEntry() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Excluir lançamento?'),
-        content: Text(
-          'O lançamento "${widget.entry.title}" será excluído. Essa ação não pode ser desfeita.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: FilledButton.styleFrom(backgroundColor: OriaTheme.danger),
-            child: const Text('Apagar'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirm != true) return;
-
-    if (!mounted) return;
-    // Guardado antes: depois de recarregar, este item sai da lista e o
-    // widget deixa de existir — antes disso o "excluído" nunca aparecia.
+    if (_saving) return;
+    final entry = widget.entry;
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
-
     try {
-      await _service.deleteEntry(widget.entry.id);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Lançamento excluído.')),
-      );
+      final deleted = await confirmEntryDeletion(context, entry, _service);
+      if (deleted == null || !mounted) return;
+
+      messenger.showSnackBar(SnackBar(
+        content: Text(deleted == 1
+            ? 'Lançamento excluído.'
+            : '$deleted parcelas excluídas.'),
+      ));
       await widget.onChanged();
     } catch (error) {
       messenger.showSnackBar(
-        SnackBar(
-          content: Text('Não foi excluído. ${friendlyError(error)}'),
-        ),
-      );
+          SnackBar(content: Text('Não foi excluído. ${friendlyError(error)}')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -178,17 +155,23 @@ class _EntryTileState extends State<EntryTile> {
 
   @override
   Widget build(BuildContext context) {
-    final status = _paid ? EntryStatus.paid : widget.entry.status;
-    final color = EntryStatus.color(status);
+    final status = _paid
+        ? EntryStatus.paid
+        : widget.entry.isPaid
+            ? EntryStatus.pending
+            : widget.entry.status;
+    final received = _paid && widget.entry.isIncome;
+    final color =
+        _paid && !received ? OriaTheme.blue : EntryStatus.color(status);
     final notes = widget.entry.notes?.trim();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: _paid ? OriaTheme.paidSurface : OriaTheme.soft,
+        color: received ? OriaTheme.paidSurface : OriaTheme.soft,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-            color: _paid ? OriaTheme.successBorder : OriaTheme.cardBorder),
+            color: received ? OriaTheme.successBorder : OriaTheme.cardBorder),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
@@ -285,7 +268,9 @@ class _EntryTileState extends State<EntryTile> {
                         money(widget.entry.amount),
                         style: TextStyle(
                           fontWeight: FontWeight.w900,
-                          color: _paid ? OriaTheme.success : OriaTheme.text,
+                          color: widget.entry.isIncome
+                              ? OriaTheme.success
+                              : OriaTheme.text,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -351,7 +336,7 @@ class _EntryTileState extends State<EntryTile> {
             money(widget.entry.amount),
             style: TextStyle(
               fontWeight: FontWeight.w900,
-              color: _paid ? OriaTheme.success : OriaTheme.text,
+              color: widget.entry.isIncome ? OriaTheme.success : OriaTheme.text,
             ),
           ),
           _statusChip(status, color),
@@ -364,10 +349,25 @@ class _EntryTileState extends State<EntryTile> {
           color: color.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(999),
         ),
-        child: Text(
-          EntryStatus.label(status),
-          style: TextStyle(
-              color: color, fontWeight: FontWeight.w800, fontSize: 11),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+                widget.entry.isIncome
+                    ? Icons.south_west_rounded
+                    : status == EntryStatus.paid
+                        ? Icons.verified_outlined
+                        : Icons.schedule_rounded,
+                size: 12,
+                color: color),
+            const SizedBox(width: 4),
+            Text(
+                status == EntryStatus.paid
+                    ? (widget.entry.isIncome ? 'Recebido' : 'Pago')
+                    : EntryStatus.label(status),
+                style: TextStyle(
+                    color: color, fontWeight: FontWeight.w800, fontSize: 11)),
+          ],
         ),
       );
 }

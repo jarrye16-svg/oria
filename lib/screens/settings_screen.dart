@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
-import '../core/formatters.dart';
+import '../widgets/account_deletion_button.dart';
 import '../models/entry.dart';
 import '../models/entry_group.dart';
 import '../models/house.dart';
 import '../models/house_access.dart';
 import '../services/auth_service.dart';
-import '../services/push_notification_service.dart';
+import '../services/house_service.dart';
+import '../services/member_service.dart';
+import '../widgets/push_device_settings.dart';
+import '../widgets/oria_icon.dart';
 import '../widgets/parlavinci_signature.dart';
 import '../widgets/theme_mode_selector.dart';
 import 'category_settings_screen.dart';
@@ -15,7 +18,6 @@ import 'entry_backup_screen.dart';
 import 'members_screen.dart';
 import 'public_share_screen.dart';
 import 'plans_screen.dart';
-import 'reports_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   final House house;
@@ -24,8 +26,10 @@ class SettingsScreen extends StatefulWidget {
   final List<Entry> entries;
   final Future<void> Function() onRefresh;
   final VoidCallback? onSwitchHouse;
+  final Future<void> Function()? onFamilyChanged;
   final HouseAccess? access;
   final VoidCallback? onOpenPlans;
+  final int refreshToken;
 
   const SettingsScreen({
     super.key,
@@ -35,8 +39,10 @@ class SettingsScreen extends StatefulWidget {
     required this.entries,
     required this.onRefresh,
     this.onSwitchHouse,
+    this.onFamilyChanged,
     this.access,
     this.onOpenPlans,
+    this.refreshToken = 0,
   });
 
   @override
@@ -44,53 +50,170 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _pushBusy = false;
-  final _pushNotifications = PushNotificationService();
+  bool _familyBusy = false;
+  final _houses = HouseService();
 
-  @override
-  void initState() {
-    super.initState();
-    if (_pushNotifications.isSupported) {
-      _pushNotifications.prepare().catchError((_) {});
+  Future<void> _manageFamily() async {
+    if (_familyBusy) return;
+    final house = widget.house;
+    final refresh = widget.onFamilyChanged;
+    if (refresh == null) return;
+    setState(() => _familyBusy = true);
+    try {
+      final owner = await _houses.ownsHouse(house.id);
+      if (!mounted) return;
+      final confirmation = await showDialog<({bool transfer, String name})>(
+        context: context,
+        builder: (context) {
+          var typed = '';
+          return StatefulBuilder(
+            builder: (context, update) => AlertDialog(
+              scrollable: true,
+              title: Text(owner ? 'Gerenciar família' : 'Sair da família?'),
+              content: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(owner
+                      ? 'Excluir “${house.name}” apaga permanentemente os lançamentos, cartões, metas e convites da família para todos os membros. Sua conta continua ativa.'
+                      : 'Você perderá acesso a “${house.name}”. Os lançamentos e o acesso dos outros membros serão preservados.'),
+                  if (owner) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      onChanged: (value) => update(() => typed = value),
+                      decoration: InputDecoration(
+                        labelText: 'Digite o nome exato',
+                        hintText: house.name,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancelar'),
+                ),
+                if (owner)
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pop((transfer: true, name: '')),
+                    child: const Text('Transferir e sair'),
+                  ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    foregroundColor: Theme.of(context).colorScheme.onError,
+                  ),
+                  onPressed: owner && typed.trim() != house.name.trim()
+                      ? null
+                      : () => Navigator.of(context)
+                          .pop((transfer: false, name: typed.trim())),
+                  child: Text(owner ? 'Excluir família' : 'Sair da família'),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+      if (confirmation == null || !mounted) return;
+      if (confirmation.transfer) {
+        if (!await _transferAndLeave(house)) return;
+      } else if (owner) {
+        await _houses.deleteFamily(house.id, confirmation.name);
+      } else {
+        await _houses.leaveFamily(house.id);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(owner && !confirmation.transfer
+            ? 'Família excluída.'
+            : 'Você saiu da família.'),
+      ));
+      await refresh();
+    } catch (error) {
+      if (!mounted) return;
+      final detail = error.toString();
+      final message = detail.contains('ORIA_FAMILY_LAST_ADMIN')
+          ? 'Antes de sair, torne outro membro administrador.'
+          : detail.contains('ORIA_FAMILY_CONFIRMATION')
+              ? 'O nome da família mudou. Confira e tente novamente.'
+              : 'Não consegui confirmar a operação. Atualize suas famílias antes de tentar novamente.';
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } finally {
+      if (mounted) setState(() => _familyBusy = false);
     }
   }
 
-  Future<void> _setPushEnabled(bool enabled) async {
-    if (_pushBusy) return;
-    setState(() => _pushBusy = true);
-    try {
-      if (enabled) {
-        await _pushNotifications.enableForThisDevice();
-      } else {
-        await _pushNotifications.disableForThisDevice();
-      }
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(enabled
-              ? 'Notificações ativadas neste aparelho.'
-              : 'Notificações desativadas neste aparelho.'),
-        ),
-      );
-    } on PushPermissionDeniedException {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'Permita as notificações do Oria nas configurações do navegador.'),
-        ),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-              'Não consegui atualizar as notificações agora. Tente novamente.'),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _pushBusy = false);
+  Future<bool> _transferAndLeave(House house) async {
+    final actorId = AuthService().currentUser?.id;
+    final members = (await MemberService().getMembers(house.id))
+        .where((m) => m.status == 'active' && m.userId != actorId)
+        .toList();
+    if (!mounted) return false;
+    if (members.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text(
+            'Convide outro membro para poder transferir a família e sair.'),
+      ));
+      return false;
     }
+    String? selected;
+    var name = '';
+    final confirmation = await showDialog<({String successor, String name})>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, update) => AlertDialog(
+          scrollable: true,
+          title: const Text('Transferir família e sair'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                  'A pessoa escolhida se torna proprietária e pode gerenciar a família. Você perde o acesso. Os lançamentos e os demais membros são preservados.'),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selected,
+                isExpanded: true,
+                decoration:
+                    const InputDecoration(labelText: 'Novo proprietário'),
+                items: [
+                  for (final member in members)
+                    DropdownMenuItem(
+                      value: member.userId,
+                      child: Text(member.fullName ?? member.email,
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (value) => update(() => selected = value),
+              ),
+              TextField(
+                onChanged: (value) => update(() => name = value),
+                decoration: InputDecoration(
+                    labelText: 'Digite o nome exato', hintText: house.name),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancelar')),
+            FilledButton(
+              onPressed: selected == null || name.trim() != house.name.trim()
+                  ? null
+                  : () => Navigator.of(context)
+                      .pop((successor: selected!, name: name.trim())),
+              child: const Text('Transferir e sair'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || confirmation == null) return false;
+    await _houses.transferFamilyAndLeave(
+        house.id, confirmation.successor, confirmation.name);
+    return true;
   }
 
   Future<void> _editProfile() async {
@@ -102,6 +225,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           '${user.userMetadata?['full_name'] ?? user.email?.split('@').first ?? ''}',
     );
     final password = TextEditingController();
+    final currentPassword = TextEditingController();
     final confirmation = TextEditingController();
     var saving = false;
     String? error;
@@ -119,6 +243,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   controller: name,
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(labelText: 'Nome'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: currentPassword,
+                  obscureText: true,
+                  autofillHints: const [AutofillHints.password],
+                  decoration: const InputDecoration(
+                    labelText: 'Senha atual',
+                    helperText: 'Necessária se for trocar a senha.',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -171,6 +305,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         setDialogState(() => error = 'As senhas não conferem.');
                         return;
                       }
+                      if (password.text.isNotEmpty &&
+                          currentPassword.text.isEmpty) {
+                        setDialogState(() => error = 'Informe a senha atual.');
+                        return;
+                      }
                       setDialogState(() {
                         saving = true;
                         error = null;
@@ -180,6 +319,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           name: name.text,
                           password:
                               password.text.isEmpty ? null : password.text,
+                          currentPassword: currentPassword.text,
                         );
                         if (dialogContext.mounted)
                           Navigator.of(dialogContext).pop();
@@ -189,10 +329,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           );
                         }
                       } catch (_) {
+                        if (!dialogContext.mounted) return;
                         setDialogState(() {
                           saving = false;
-                          error =
-                              'Não consegui atualizar o perfil. Confira a conexão e tente novamente.';
+                          error = password.text.isNotEmpty
+                              ? 'Não consegui trocar a senha. Confira a senha atual e tente novamente.'
+                              : 'Não consegui atualizar o perfil. Confira a conexão e tente novamente.';
                         });
                       }
                     },
@@ -204,6 +346,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     name.dispose();
     password.dispose();
+    currentPassword.dispose();
     confirmation.dispose();
   }
 
@@ -223,18 +366,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
 
     await widget.onRefresh();
-  }
-
-  void _openReports() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ReportsScreen(
-          house: widget.house,
-          month: widget.month,
-          groups: widget.groups,
-        ),
-      ),
-    );
   }
 
   void _openPublicShare() {
@@ -281,7 +412,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 110),
         children: [
-          _HouseSummaryCard(house: widget.house, email: email),
+          _HouseSummaryCard(
+              house: widget.house, email: email, onTap: _editProfile),
           if (widget.access?.status == HouseAccessStatus.inTrial &&
               widget.access?.trialEnd != null) ...[
             const SizedBox(height: 12),
@@ -307,32 +439,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ],
           ),
-          if (PushNotificationService().isSupported) ...[
-            const SizedBox(height: 18),
-            _SettingsSection(
-              title: 'Notificações',
-              subtitle:
-                  'Receba um push quando outra pessoa da casa adicionar ou alterar algo.',
-              children: [
-                _SettingsTile(
-                  icon: Icons.notifications_active_outlined,
-                  title: 'Ativar neste aparelho',
-                  subtitle:
-                      'O sistema pedirá permissão para mostrar notificações.',
-                  loading: _pushBusy,
-                  onTap: _pushBusy ? null : () => _setPushEnabled(true),
-                ),
-                _SettingsTile(
-                  icon: Icons.notifications_off_outlined,
-                  title: 'Desativar neste aparelho',
-                  subtitle:
-                      'A preferência vale só para este celular ou navegador.',
-                  loading: _pushBusy,
-                  onTap: _pushBusy ? null : () => _setPushEnabled(false),
-                ),
-              ],
-            ),
-          ],
+          const SizedBox(height: 18),
+          _SettingsSection(
+            title: 'Notificações',
+            subtitle: 'Fique por dentro das movimentações da sua casa.',
+            children: [
+              PushDeviceSettings(
+                  houseId: widget.house.id, refreshToken: widget.refreshToken),
+            ],
+          ),
           const SizedBox(height: 18),
           _SettingsSection(
             title: 'Casa e pessoas',
@@ -364,19 +479,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: widget.house.isAdmin ? _openCategories : null,
                 locked: !widget.house.isAdmin,
               ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _SettingsSection(
-            title: 'Organização financeira',
-            subtitle: 'Acompanhe o mês e organize os próximos lançamentos.',
-            children: [
-              _SettingsTile(
-                icon: Icons.bar_chart_rounded,
-                title: 'Controle mensal',
-                subtitle: 'Compare previsão, valores pagos e pendências.',
-                onTap: _openReports,
-              ),
+              if (widget.onFamilyChanged != null)
+                _SettingsTile(
+                  icon: Icons.logout_rounded,
+                  title: 'Sair ou excluir família',
+                  subtitle: 'Gerencie seu vínculo com esta família.',
+                  loading: _familyBusy,
+                  onTap: _familyBusy ? null : _manageFamily,
+                ),
             ],
           ),
           const SizedBox(height: 18),
@@ -417,6 +527,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 18),
           _AccountCard(email: email, onSignOut: _signOut, onEdit: _editProfile),
+          const AccountDeletionButton(),
           const SizedBox(height: 14),
           Center(
             child: Text(
@@ -446,84 +557,98 @@ class _SettingsScreenState extends State<SettingsScreen> {
 class _HouseSummaryCard extends StatelessWidget {
   final House house;
   final String email;
+  final VoidCallback onTap;
 
-  const _HouseSummaryCard({required this.house, required this.email});
+  const _HouseSummaryCard(
+      {required this.house, required this.email, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(26),
-        boxShadow: [
-          BoxShadow(
-              color: OriaTheme.shadow, blurRadius: 20, offset: Offset(0, 8)),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .16),
-              borderRadius: BorderRadius.circular(18),
+        child: Ink(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-            child:
-                const Icon(Icons.home_rounded, color: Colors.white, size: 27),
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: [
+              BoxShadow(
+                  color: OriaTheme.shadow,
+                  blurRadius: 20,
+                  offset: Offset(0, 8)),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  house.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                  ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .16),
+                  borderRadius: BorderRadius.circular(18),
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  email,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 9),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .14),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    house.isAdmin ? 'Administrador da casa' : 'Membro da casa',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
+                child: const Icon(Icons.home_rounded,
+                    color: Colors.white, size: 27),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      house.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 3),
+                    Text(
+                      email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .14),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        house.isAdmin
+                            ? 'Administrador da casa'
+                            : 'Membro da casa',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const Icon(Icons.edit_outlined, color: Colors.white70),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -649,7 +774,8 @@ class _SettingsSection extends StatelessWidget {
 }
 
 class _SettingsTile extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final OriaGlyph? glyph;
   final String title;
   final String subtitle;
   final VoidCallback? onTap;
@@ -657,17 +783,19 @@ class _SettingsTile extends StatelessWidget {
   final bool loading;
 
   const _SettingsTile({
-    required this.icon,
+    this.icon,
+    this.glyph,
     required this.title,
     required this.subtitle,
     required this.onTap,
     this.locked = false,
     this.loading = false,
-  });
+  }) : assert((icon == null) != (glyph == null));
 
   @override
   Widget build(BuildContext context) {
     final foreground = locked ? OriaTheme.muted : OriaTheme.text;
+    final iconColor = locked ? OriaTheme.muted : OriaTheme.blue;
 
     return Material(
       color: Colors.transparent,
@@ -685,8 +813,9 @@ class _SettingsTile extends StatelessWidget {
                   color: locked ? OriaTheme.background : OriaTheme.surfaceAlt,
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: Icon(icon,
-                    color: locked ? OriaTheme.muted : OriaTheme.blue),
+                child: glyph == null
+                    ? Icon(icon, color: iconColor)
+                    : OriaIcon(glyph!, color: iconColor),
               ),
               const SizedBox(width: 12),
               Expanded(

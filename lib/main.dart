@@ -15,9 +15,9 @@ Future<void> main() async {
 
   final themeController = OriaThemeController.instance;
   await themeController.load();
-  OriaTheme.usePalette(themeController.resolve(
-    WidgetsBinding.instance.platformDispatcher.platformBrightness,
-  ));
+  OriaTheme.usePalette(themeController.effectiveMode == ThemeMode.dark
+      ? Brightness.dark
+      : Brightness.light);
 
   const config = SupabaseRuntimeConfig.fromEnvironment();
 

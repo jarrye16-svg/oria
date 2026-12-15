@@ -626,10 +626,10 @@ class _InvoiceEntryTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: paid ? OriaTheme.successSoft : OriaTheme.surfaceAlt,
+        color: paid ? OriaTheme.blueSoft : OriaTheme.surfaceAlt,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: paid ? OriaTheme.successBorder : OriaTheme.cardBorder,
+          color: OriaTheme.cardBorder,
         ),
       ),
       child: Row(
@@ -641,7 +641,7 @@ class _InvoiceEntryTile extends StatelessWidget {
                   ? Icons.check_circle_rounded
                   : Icons.radio_button_unchecked_rounded,
             ),
-            color: paid ? OriaTheme.success : OriaTheme.muted,
+            color: paid ? OriaTheme.blue : OriaTheme.muted,
           ),
           Expanded(
             child: InkWell(

@@ -31,11 +31,19 @@ class GoalsScreen extends StatefulWidget {
   });
 
   @override
-  State<GoalsScreen> createState() => _GoalsScreenState();
+  GoalsScreenState createState() => GoalsScreenState();
 }
 
-class _GoalsScreenState extends State<GoalsScreen> {
+class GoalsScreenState extends State<GoalsScreen>
+    with SingleTickerProviderStateMixin {
   final _service = GoalService();
+  late final _celebration = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 680));
+  late final _celebrationScale = _celebration.drive(TweenSequence<double>([
+    TweenSequenceItem(tween: Tween<double>(begin: 1, end: 1.07), weight: 42),
+    TweenSequenceItem(tween: Tween<double>(begin: 1.07, end: 1), weight: 58),
+  ]));
+  String? _celebratingGoal;
 
   bool _loading = true;
   String? _error;
@@ -48,10 +56,18 @@ class _GoalsScreenState extends State<GoalsScreen> {
   }
 
   @override
+  void dispose() {
+    _celebration.dispose();
+    super.dispose();
+  }
+
+  @override
   void didUpdateWidget(GoalsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.house.id != widget.house.id) {
       _goals = [];
+      _celebratingGoal = null;
+      _celebration.stop();
       _load();
     } else if (oldWidget.refreshToken != widget.refreshToken) {
       _load();
@@ -60,7 +76,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
 
   int _request = 0;
 
-  Future<void> _load() async {
+  Future<void> _load({String? celebrateGoal, bool created = false}) async {
     final request = ++_request;
     if (mounted) {
       setState(() {
@@ -72,10 +88,21 @@ class _GoalsScreenState extends State<GoalsScreen> {
     try {
       final goals = await _service.getGoals(widget.house.id);
       if (!mounted || request != _request) return;
+      final previous =
+          _goals.where((goal) => goal.id == celebrateGoal).firstOrNull;
+      final updated =
+          goals.where((goal) => goal.id == celebrateGoal).firstOrNull;
+      final reached = (previous == null ? created : !_isConquered(previous)) &&
+          updated != null &&
+          _isConquered(updated) &&
+          !MediaQuery.disableAnimationsOf(context) &&
+          !MediaQuery.accessibleNavigationOf(context);
       setState(() {
         _goals = goals;
         _loading = false;
+        if (reached) _celebratingGoal = celebrateGoal;
       });
+      if (reached) _celebration.forward(from: 0);
     } catch (e) {
       if (!mounted || request != _request) return;
       setState(() {
@@ -85,25 +112,27 @@ class _GoalsScreenState extends State<GoalsScreen> {
     }
   }
 
-  Future<void> _reload() async {
-    await _load();
+  Future<void> _reload({String? celebrateGoal, bool created = false}) async {
+    await _load(celebrateGoal: celebrateGoal, created: created);
     await widget.onRefresh();
   }
+
+  Future<void> createGoal() => _openGoalForm();
 
   Future<void> _openGoalForm([Goal? goal]) async {
     if (!widget.canWrite) {
       widget.onRequirePlan?.call();
       return;
     }
-    final saved = await showModalBottomSheet<bool>(
+    final savedId = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _GoalForm(house: widget.house, goal: goal),
     );
 
-    if (saved == true) {
-      await _reload();
+    if (savedId != null) {
+      await _reload(celebrateGoal: savedId, created: goal == null);
     }
   }
 
@@ -120,7 +149,7 @@ class _GoalsScreenState extends State<GoalsScreen> {
     );
 
     if (saved == true) {
-      await _reload();
+      await _reload(celebrateGoal: goal.id);
     }
   }
 
@@ -233,304 +262,350 @@ class _GoalsScreenState extends State<GoalsScreen> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      child: RefreshIndicator(
-        onRefresh: _reload,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 104),
-          children: [
-            _HeaderCard(
-              icon: Icons.savings_rounded,
-              eyebrow: 'PORQUINHO',
-              title: 'Porquinhos',
-              subtitle: 'Acompanhe reservas e objetivos da casa.',
-              buttonLabel: 'Nova meta',
-              onPressed: () => _openGoalForm(),
-            ),
-            const SizedBox(height: 8),
-            if (_loading) ...[
-              const LinearProgressIndicator(),
-              const SizedBox(height: 8),
-            ],
-            if (_error != null)
-              _ErrorCard(
-                title: 'Metas indisponíveis',
-                message: _error!,
-                onRetry: _reload,
-              )
-            else if (_loading && _goals.isEmpty)
-              const LoadingBox(label: 'Carregando metas...')
-            else if (!_loading && _goals.isEmpty)
-              _EmptyCard(
-                icon: Icons.savings_rounded,
-                title: 'Nenhum porquinho criado',
-                message:
-                    'As metas pertencem à casa e não mudam com o mês selecionado. Toque em "Nova meta" para criar uma reserva, viagem, reforma ou outro objetivo.',
-                buttonLabel: 'Criar primeiro porquinho',
-                onPressed: () => _openGoalForm(),
-              )
-            else
-              ..._goals.map(
-                (goal) => Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: Container(
-                    padding: const EdgeInsets.all(13),
-                    decoration: BoxDecoration(
-                      color: OriaTheme.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: OriaTheme.cardBorder),
-                      boxShadow: [
-                        BoxShadow(
-                          color: OriaTheme.shadow,
-                          blurRadius: 10,
-                          offset: Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
-                                color: OriaTheme.surfaceAlt,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: OriaIcon(
-                                OriaGlyph.reserve,
-                                color: OriaTheme.blue,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    goal.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    goal.ownerName.isEmpty
-                                        ? 'Casa'
-                                        : goal.ownerName,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: OriaTheme.muted,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                SizedBox(
-                                  width: 42,
-                                  height: 42,
-                                  child: IconButton(
-                                    tooltip: 'Editar',
-                                    onPressed: () => _openGoalForm(goal),
-                                    icon: const Icon(
-                                      Icons.edit_rounded,
-                                      size: 20,
-                                    ),
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: OriaTheme.surfaceAlt,
-                                      foregroundColor: OriaTheme.blue,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                SizedBox(
-                                  width: 42,
-                                  height: 42,
-                                  child: IconButton(
-                                    tooltip: 'Apagar',
-                                    onPressed: () => _deleteGoal(goal),
-                                    icon: const Icon(
-                                      Icons.delete_outline_rounded,
-                                      size: 20,
-                                    ),
-                                    style: IconButton.styleFrom(
-                                      backgroundColor: OriaTheme.dangerButton,
-                                      foregroundColor: OriaTheme.danger,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${money(goal.currentAmount)} de ${money(goal.targetAmount)}',
-                          style: TextStyle(
-                            color: OriaTheme.muted,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(20),
-                          child: LinearProgressIndicator(
-                            value: goal.progress,
-                            minHeight: 8,
-                            backgroundColor: OriaTheme.surfaceAlt,
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed: () => _showHistory(goal),
-                            icon: const Icon(Icons.history_rounded, size: 18),
-                            label: const Text('Ver histórico'),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Semantics(
-                          container: true,
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Text(
-                                  'Falta para concluir',
-                                  style: TextStyle(
-                                    color: OriaTheme.muted,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  money(goal.remaining),
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w900,
-                                    color: OriaTheme.blueDark,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                FilledButton.icon(
-                                  onPressed: () => _openMovement(goal),
-                                  icon: const Icon(Icons.add_rounded),
-                                  label: const Text(
-                                    'Registrar aporte ou retirada',
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: RefreshIndicator(
+            onRefresh: _reload,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 112),
+              children: [
+                _GoalsHeader(
+                  goals: (!_loading && _error == null) || _goals.isNotEmpty
+                      ? _goals
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                if (_loading)
+                  const LinearProgressIndicator(
+                      semanticsLabel: 'Atualizando metas'),
+                if (_error != null) ...[
+                  _ErrorCard(
+                    title: 'Metas indisponíveis',
+                    message: _error!,
+                    onRetry: _reload,
+                  ),
+                  if (_goals.isNotEmpty) const SizedBox(height: 12),
+                ],
+                if (_loading && _goals.isEmpty)
+                  const LoadingBox(label: 'Carregando metas...')
+                else if (_error == null && _goals.isEmpty)
+                  const _EmptyGoals(),
+                for (final goal in _goals)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _GoalCard(
+                      key: ValueKey(goal.id),
+                      goal: goal,
+                      celebration: _celebratingGoal == goal.id
+                          ? _celebrationScale
+                          : null,
+                      onEdit: () => _openGoalForm(goal),
+                      onDelete: () => _deleteGoal(goal),
+                      onHistory: () => _showHistory(goal),
+                      onMovement: () => _openMovement(goal),
                     ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _HeaderCard extends StatelessWidget {
-  final IconData icon;
-  final String eyebrow;
-  final String title;
-  final String subtitle;
-  final String buttonLabel;
-  final VoidCallback onPressed;
+bool _isConquered(Goal goal) =>
+    goal.targetAmount > 0 && goal.currentAmount >= goal.targetAmount;
 
-  const _HeaderCard({
-    required this.icon,
-    required this.eyebrow,
-    required this.title,
-    required this.subtitle,
-    required this.buttonLabel,
-    required this.onPressed,
-  });
+class _GoalsHeader extends StatelessWidget {
+  const _GoalsHeader({required this.goals});
+  final List<Goal>? goals;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(26),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    final theme = Theme.of(context).textTheme;
+    final rows = goals;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Porquinhos',
+            style: theme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 4),
+        Text('Transforme seus planos em conquistas.',
+            style: theme.bodyMedium?.copyWith(color: OriaTheme.muted)),
+        if (rows != null) ...[
+          const SizedBox(height: 12),
           Container(
-            width: 38,
-            height: 38,
+            width: double.infinity,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(16),
+              color: OriaTheme.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: OriaTheme.cardBorder),
             ),
-            child: Icon(icon, color: Colors.white, size: 22),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            eyebrow,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 0.8,
-              fontSize: 12,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 13, 16, 15),
+                  decoration: BoxDecoration(
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(19)),
+                    gradient: LinearGradient(
+                      colors: [OriaTheme.heroStart, OriaTheme.heroEnd],
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Total reservado',
+                          style:
+                              theme.labelLarge?.copyWith(color: Colors.white)),
+                      const SizedBox(height: 2),
+                      Text(
+                        money(rows.fold(
+                            0.0, (sum, goal) => sum + goal.currentAmount)),
+                        style: theme.headlineMedium?.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  child: Wrap(spacing: 20, runSpacing: 6, children: [
+                    Text(
+                      '${rows.where((goal) => goal.isActive && !_isConquered(goal)).length} em andamento',
+                      style:
+                          theme.labelLarge?.copyWith(color: OriaTheme.blueDark),
+                    ),
+                    Text(
+                      '${rows.where(_isConquered).length} de ${rows.length} conquistadas',
+                      style: theme.labelLarge?.copyWith(
+                        color: rows.any(_isConquered)
+                            ? OriaTheme.success
+                            : OriaTheme.muted,
+                      ),
+                    ),
+                  ]),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-              fontSize: 21,
-              height: 1.0,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            subtitle,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontWeight: FontWeight.w600,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 10),
-          FilledButton.icon(
-            onPressed: onPressed,
-            style: FilledButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: OriaTheme.navy,
-            ),
-            icon: const Icon(Icons.add),
-            label: Text(buttonLabel),
           ),
         ],
-      ),
+      ],
     );
+  }
+}
+
+enum _GoalAction { edit, delete }
+
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({
+    super.key,
+    required this.goal,
+    required this.celebration,
+    required this.onEdit,
+    required this.onDelete,
+    required this.onHistory,
+    required this.onMovement,
+  });
+
+  final Goal goal;
+  final Animation<double>? celebration;
+  final VoidCallback onEdit, onDelete, onHistory, onMovement;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context).textTheme;
+    final conquered = _isConquered(goal);
+    final rawProgress = goal.targetAmount > 0
+        ? goal.currentAmount * 100 / goal.targetAmount
+        : 0;
+    final percent = (rawProgress * 10).floor() / 10;
+    final progressLabel =
+        '${percent.toStringAsFixed(percent % 1 == 0 ? 0 : 1).replaceAll('.', ',')}%';
+    final accent = conquered ? OriaTheme.success : OriaTheme.blue;
+    final description = [
+      goal.ownerName.trim().isEmpty ? 'Casa' : goal.ownerName.trim(),
+      if (goal.targetDate case final date?) 'Até ${dateLabel(date)}',
+      if (!goal.isActive) 'Inativa',
+    ].join(' · ');
+    final message = Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(Icons.check_circle_outline, size: 16, color: OriaTheme.success),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text('Meta conquistada!',
+            style: theme.labelLarge?.copyWith(
+                color: OriaTheme.success, fontWeight: FontWeight.w800)),
+      ),
+    ]);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 8),
+      decoration: BoxDecoration(
+        color: OriaTheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: OriaTheme.cardBorder),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: conquered ? OriaTheme.successSoft : OriaTheme.surfaceAlt,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(_goalIcon(goal.name), size: 21, color: accent),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(goal.name,
+                  style:
+                      theme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              Text(description,
+                  style: theme.bodySmall?.copyWith(color: OriaTheme.muted)),
+            ]),
+          ),
+          PopupMenuButton<_GoalAction>(
+            tooltip: 'Opções de ${goal.name}',
+            icon: const Icon(Icons.more_vert),
+            onSelected: (action) {
+              switch (action) {
+                case _GoalAction.edit:
+                  onEdit();
+                case _GoalAction.delete:
+                  onDelete();
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: _GoalAction.edit, child: Text('Editar')),
+              PopupMenuItem(value: _GoalAction.delete, child: Text('Apagar')),
+            ],
+          ),
+        ]),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            color: conquered ? OriaTheme.paidSurface : OriaTheme.soft,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(money(goal.currentAmount),
+                          style: theme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ])),
+                      Text('de ${money(goal.targetAmount)}',
+                          style: theme.bodySmall
+                              ?.copyWith(color: OriaTheme.muted)),
+                    ],
+                  ),
+                  ExcludeSemantics(
+                    excluding: rawProgress <= 100,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: conquered
+                            ? OriaTheme.successSoft
+                            : OriaTheme.blueSoft,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 5),
+                        child: Text(progressLabel,
+                            style: theme.labelLarge?.copyWith(
+                                color: conquered
+                                    ? OriaTheme.success
+                                    : OriaTheme.blueDark,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: LinearProgressIndicator(
+                  value: goal.progress,
+                  color: accent,
+                  minHeight: 6,
+                  backgroundColor: conquered
+                      ? OriaTheme.successBorder
+                      : OriaTheme.cardBorder,
+                  semanticsLabel: 'Progresso de ${goal.name}',
+                ),
+              ),
+              const SizedBox(height: 7),
+              if (conquered)
+                if (celebration case final scale?)
+                  ScaleTransition(
+                    key: const ValueKey('goal-celebration'),
+                    alignment: Alignment.centerLeft,
+                    scale: scale,
+                    child: message,
+                  )
+                else
+                  message
+              else
+                Text('Faltam ${money(goal.remaining)}',
+                    style: theme.bodySmall?.copyWith(color: OriaTheme.muted)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 3),
+        OverflowBar(
+          spacing: 6,
+          overflowSpacing: 3,
+          alignment: MainAxisAlignment.spaceBetween,
+          overflowAlignment: OverflowBarAlignment.end,
+          children: [
+            TextButton(onPressed: onHistory, child: const Text('Histórico')),
+            FilledButton(
+                onPressed: onMovement, child: const Text('Movimentar')),
+          ],
+        ),
+      ]),
+    );
+  }
+
+  IconData _goalIcon(String title) {
+    final name = title.toLowerCase();
+    if (RegExp(r'\b(viagem|férias|ferias|intercâmbio)\b').hasMatch(name)) {
+      return Icons.flight_takeoff_rounded;
+    }
+    if (RegExp(r'\b(casa|apartamento|reforma|imóvel)\b').hasMatch(name)) {
+      return Icons.home_outlined;
+    }
+    if (RegExp(r'\b(carro|moto|veículo)\b').hasMatch(name)) {
+      return Icons.directions_car_outlined;
+    }
+    if (RegExp(r'\b(emergência|emergencia|segurança)\b').hasMatch(name)) {
+      return Icons.shield_outlined;
+    }
+    return Icons.savings_outlined;
   }
 }
 
@@ -582,54 +657,28 @@ class _ErrorCard extends StatelessWidget {
   }
 }
 
-class _EmptyCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String message;
-  final String buttonLabel;
-  final VoidCallback onPressed;
-
-  const _EmptyCard({
-    required this.icon,
-    required this.title,
-    required this.message,
-    required this.buttonLabel,
-    required this.onPressed,
-  });
+class _EmptyGoals extends StatelessWidget {
+  const _EmptyGoals();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: OriaTheme.surface,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: OriaTheme.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: OriaTheme.blue, size: 34),
-          const SizedBox(height: 14),
-          Text(
-            title,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            message,
-            style: TextStyle(
-              color: OriaTheme.muted,
-              fontWeight: FontWeight.w600,
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton.icon(
-            onPressed: onPressed,
-            icon: const Icon(Icons.add),
-            label: Text(buttonLabel),
-          ),
+          OriaIcon(OriaGlyph.reserve, color: OriaTheme.blue, size: 28),
+          const SizedBox(height: 10),
+          Text('Nenhum porquinho criado',
+              style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text('Use Nova meta para começar a guardar para um plano seu.',
+              style: TextStyle(color: OriaTheme.muted)),
         ],
       ),
     );
@@ -660,11 +709,8 @@ class _GoalFormState extends State<_GoalForm> {
     super.initState();
     final g = widget.goal;
     _name.text = g?.name ?? '';
-    _target.text =
-        g == null ? '' : g.targetAmount.toStringAsFixed(2).replaceAll('.', ',');
-    _current.text = g == null
-        ? '0,00'
-        : g.currentAmount.toStringAsFixed(2).replaceAll('.', ',');
+    _target.text = g == null ? '' : formatMoneyInputValue(g.targetAmount);
+    _current.text = g == null ? '0,00' : formatMoneyInputValue(g.currentAmount);
     _owner.text = g?.ownerName ?? 'Casa';
   }
 
@@ -701,10 +747,12 @@ class _GoalFormState extends State<_GoalForm> {
         targetAmount: parseMoney(_target.text),
         currentAmount: parseMoney(_current.text),
         ownerName: _owner.text,
+        targetDate: widget.goal?.targetDate,
+        isActive: widget.goal?.isActive ?? true,
       );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop(true);
+      Navigator.of(context).pop(widget.goal?.id ?? _requestId);
       messenger.showSnackBar(
         SnackBar(
           content: Text(

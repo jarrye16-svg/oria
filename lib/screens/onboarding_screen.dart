@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/account_deletion_button.dart';
 import 'package:flutter/services.dart';
 
 import '../app/theme.dart';
@@ -181,8 +182,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         () => _error = error is JoinHouseRateLimitException
             ? 'Muitas tentativas. Aguarde 15 minutos antes de tentar outro código.'
             : error is JoinHouseInvalidCodeException
-            ? 'Código inválido ou expirado. Confira o nome da família e peça um novo código.'
-            : 'Não consegui entrar na família agora. Tente novamente em instantes.',
+                ? 'Código inválido ou expirado. Confira o nome da família e peça um novo código.'
+                : 'Não consegui entrar na família agora. Tente novamente em instantes.',
       );
     } finally {
       if (mounted) setState(() => _joining = false);
@@ -245,9 +246,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             onPressed: _loading || _joining
                                 ? null
                                 : () => setState(() {
-                                    _joiningFamily = null;
-                                    _error = null;
-                                  }),
+                                      _joiningFamily = null;
+                                      _error = null;
+                                    }),
                             child: const Text('Escolher outra opção'),
                           ),
                         if (_joiningFamily == true)
@@ -354,9 +355,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               ),
                               const SizedBox(height: 16),
                               ElevatedButton(
-                                onPressed: _loading || _joining
-                                    ? null
-                                    : _create,
+                                onPressed:
+                                    _loading || _joining ? null : _create,
                                 child: Text(
                                   _loading ? 'Criando...' : 'Criar e entrar',
                                 ),
@@ -375,9 +375,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ],
                         if (widget.onBack != null)
                           TextButton.icon(
-                            onPressed: _loading || _joining
-                                ? null
-                                : widget.onBack,
+                            onPressed:
+                                _loading || _joining ? null : widget.onBack,
                             icon: const Icon(Icons.arrow_back_rounded),
                             label: const Text('Voltar às minhas casas'),
                           ),
@@ -390,13 +389,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   } catch (_) {
                                     if (mounted)
                                       setState(
-                                        () => _error = 'Não consegui sair. Tente novamente.',
+                                        () => _error =
+                                            'Não consegui sair. Tente novamente.',
                                       );
                                   }
                                 },
                           icon: const Icon(Icons.logout_rounded),
                           label: const Text('Sair da conta'),
                         ),
+                        AccountDeletionButton(enabled: !_loading && !_joining),
                       ],
                     ),
                   ),

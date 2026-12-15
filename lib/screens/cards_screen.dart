@@ -47,10 +47,10 @@ class CardsScreen extends StatefulWidget {
   });
 
   @override
-  State<CardsScreen> createState() => _CardsScreenState();
+  CardsScreenState createState() => CardsScreenState();
 }
 
-class _CardsScreenState extends State<CardsScreen> {
+class CardsScreenState extends State<CardsScreen> {
   final _service = CardService();
 
   bool _loading = true;
@@ -109,6 +109,8 @@ class _CardsScreenState extends State<CardsScreen> {
     await _load();
     await widget.onRefresh();
   }
+
+  Future<void> createCard() => _openForm();
 
   Future<void> _openForm([OriaCardModel? card]) async {
     if (!widget.canWrite) {
@@ -258,7 +260,6 @@ class _CardsScreenState extends State<CardsScreen> {
                     () => _month = DateTime(_month.year, _month.month - 1)),
                 onNext: () => setState(
                     () => _month = DateTime(_month.year, _month.month + 1)),
-                onNew: () => _openForm(),
               ),
               const SizedBox(height: 10),
               const _EmptyCards(),
@@ -269,7 +270,6 @@ class _CardsScreenState extends State<CardsScreen> {
                     () => _month = DateTime(_month.year, _month.month - 1)),
                 onNext: () => setState(
                     () => _month = DateTime(_month.year, _month.month + 1)),
-                onNew: () => _openForm(),
               ),
               const SizedBox(height: 10),
               ..._cards.map((card) {
@@ -293,7 +293,6 @@ class _CardsScreenState extends State<CardsScreen> {
 }
 
 class _CardsHeader extends StatelessWidget {
-  final VoidCallback onNew;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final DateTime month;
@@ -301,7 +300,6 @@ class _CardsHeader extends StatelessWidget {
     required this.month,
     required this.onPrevious,
     required this.onNext,
-    required this.onNew,
   });
 
   @override
@@ -324,8 +322,10 @@ class _CardsHeader extends StatelessWidget {
                     onPressed: onPrevious,
                     icon: const Icon(Icons.chevron_left_rounded),
                   ),
-                  Text(monthLabel(month),
-                      style: TextStyle(color: OriaTheme.muted, fontSize: 16)),
+                  Flexible(
+                    child: Text(monthLabel(month),
+                        style: TextStyle(color: OriaTheme.muted, fontSize: 16)),
+                  ),
                   IconButton(
                     tooltip: 'Próximo mês',
                     visualDensity: VisualDensity.compact,
@@ -334,10 +334,6 @@ class _CardsHeader extends StatelessWidget {
                   ),
                 ]),
               ])),
-          IconButton.filled(
-              onPressed: onNew,
-              tooltip: 'Novo cartão',
-              icon: const Icon(Icons.add_rounded)),
         ]),
       );
 }
@@ -454,11 +450,24 @@ class InvoiceTile extends StatelessWidget {
                             fontSize: open ? 24 : 18,
                             fontWeight: FontWeight.w800,
                             color: color)),
-                    if (!invoice.settled && invoice.count > 0)
+                    if (invoice.due != null || invoice.multipleDates)
                       Text(invoice.dueLabel,
                           style: TextStyle(
                               fontSize: 13, color: OriaTheme.blueDark)),
                   ]),
+              const SizedBox(height: 6),
+              if (card.limitAmount != null)
+                Text('Limite: ${money(card.limitAmount!)}',
+                    style: TextStyle(color: OriaTheme.muted, fontSize: 13)),
+              if (card.dueDay == null || card.limitAmount == null)
+                TextButton(
+                  onPressed: onEditCard,
+                  child: Text(card.dueDay == null && card.limitAmount == null
+                      ? 'Completar vencimento e limite'
+                      : card.dueDay == null
+                          ? 'Completar vencimento'
+                          : 'Completar limite'),
+                ),
               const SizedBox(height: 4),
               Row(children: [
                 Expanded(
@@ -502,7 +511,7 @@ class _EmptyCards extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Ainda não há cartões cadastrados. Use + para adicionar um cartão e acompanhar as faturas desta casa.',
+            'Toque em Novo Cartão para cadastrar seu primeiro cartão. Exemplo: Cartão da casa, fecha dia 5 e vence dia 12.',
             style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w600,
@@ -610,20 +619,25 @@ class _CardFormState extends State<_CardForm> {
     if (text.trim().isEmpty) return null;
     final day = int.tryParse(text.trim());
     if (day == null || day < 1 || day > 31) {
-      return 'O dia em que o cartão  precisa ser de 1 a 31.';
+      return 'O dia em que o cartão $label precisa ser de 1 a 31.';
     }
     return null;
   }
 
   Future<void> _save() async {
     if (_saving || _deleting) return;
+    final limit = tryParseMoney(_limit.text);
     // Antes, estas mensagens iam para um SnackBar escondido atrás da janela.
     final invalid = _issuer.text.trim().runes.length > 80
         ? 'Use até 80 caracteres no nome do banco.'
         : _name.text.trim().length < 2
             ? 'Informe o nome do cartão.'
             : _dayError(_closing.text, 'fecha') ??
-                _dayError(_due.text, 'vence');
+                _dayError(_due.text, 'vence') ??
+                (_limit.text.trim().isNotEmpty &&
+                        (limit == null || limit < 0 || limit > 9999999999.99)
+                    ? 'Informe um limite válido, com até duas casas decimais.'
+                    : null);
     if (invalid != null) {
       setState(() => _error = invalid);
       return;
@@ -642,8 +656,7 @@ class _CardFormState extends State<_CardForm> {
         bankName: _issuer.text,
         closingDay: int.tryParse(_closing.text),
         dueDay: int.tryParse(_due.text),
-        limitAmount:
-            _limit.text.trim().isEmpty ? null : parseMoney(_limit.text),
+        limitAmount: limit,
       );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);

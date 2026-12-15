@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/house.dart';
 import '../services/auth_service.dart';
 import '../services/house_service.dart';
+import '../services/push_notification_service.dart';
 import 'login_screen.dart';
 import 'onboarding_screen.dart';
 import 'password_reset_screen.dart';
@@ -59,6 +60,7 @@ class _AuthGateState extends State<AuthGate> {
     _auth = widget.authService ?? AuthService();
     _houseService = widget.houseService ?? HouseService();
     _session = _auth.currentSession;
+    unawaited(PushNotificationService.syncAccount(_session?.user.id));
     _subscription = _auth.authStateChanges.listen((state) {
       if (!mounted) return;
       if (state.event == AuthChangeEvent.passwordRecovery) {
@@ -66,6 +68,9 @@ class _AuthGateState extends State<AuthGate> {
       }
       final sameUser = _session?.user.id == state.session?.user.id;
       _session = state.session;
+      if (!sameUser) {
+        unawaited(PushNotificationService.syncAccount(_session?.user.id));
+      }
       // A token refresh must not replace the screen or discard unsaved work.
       if (sameUser && state.session != null) return;
       _house = null;
@@ -267,6 +272,7 @@ class _AuthGateState extends State<AuthGate> {
       key: ValueKey(_house!.id),
       house: _house!,
       onSwitchHouse: () => setState(() => _showHouseSelection = true),
+      onFamilyChanged: _loadHouse,
     );
   }
 }

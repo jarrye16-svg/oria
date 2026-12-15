@@ -10,12 +10,6 @@ final _moneyFormat = NumberFormat.currency(
   decimalDigits: 2,
 );
 
-final _moneyInputFormat = NumberFormat.currency(
-  locale: 'pt_BR',
-  symbol: '',
-  decimalDigits: 2,
-);
-
 final _monthFormat = DateFormat('MMMM yyyy', 'pt_BR');
 final _shortDateFormat = DateFormat('dd/MM/yyyy', 'pt_BR');
 
@@ -40,7 +34,7 @@ DateTime nextMonth(DateTime date) => DateTime(date.year, date.month + 1, 1);
 String isoDate(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
 
 String formatMoneyInputValue(double value) {
-  return _moneyInputFormat.format(value).trim();
+  return money(value).replaceFirst(RegExp(r'R\$\s*'), '').trim();
 }
 
 String monthYearLabel(DateTime month) => monthLabel(month);

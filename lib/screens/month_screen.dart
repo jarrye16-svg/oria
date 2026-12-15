@@ -19,6 +19,7 @@ class MonthScreen extends StatefulWidget {
   final String? error;
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;
+  final VoidCallback? onCurrentMonth;
   final Future<void> Function() onRefresh;
   final void Function(Entry entry) onEdit;
 
@@ -32,6 +33,7 @@ class MonthScreen extends StatefulWidget {
     required this.error,
     required this.onPreviousMonth,
     required this.onNextMonth,
+    this.onCurrentMonth,
     required this.onRefresh,
     required this.onEdit,
   });
@@ -79,6 +81,7 @@ class _MonthScreenState extends State<MonthScreen> {
               month: widget.month,
               onPrevious: widget.onPreviousMonth,
               onNext: widget.onNextMonth,
+              onCurrent: widget.onCurrentMonth,
             ),
             const SizedBox(height: 12),
             _FilterBar(
@@ -111,12 +114,8 @@ class _MonthScreenState extends State<MonthScreen> {
                 final groupEntries = visible
                     .where((entry) => entry.groupId == group.id)
                     .toList();
-                final total = groupEntries
-                    .where((e) => e.countsInPlanned)
-                    .fold<double>(0, (sum, e) => sum + e.amount);
                 return _GroupSection(
                   title: group.name,
-                  total: total,
                   entries: groupEntries,
                   onRefresh: widget.onRefresh,
                   onEdit: widget.onEdit,
@@ -140,12 +139,8 @@ class _MonthScreenState extends State<MonthScreen> {
             entry.groupId == null || !groupIds.contains(entry.groupId))
         .toList();
     if (loose.isEmpty) return const SizedBox.shrink();
-    final total = loose
-        .where((e) => e.countsInPlanned)
-        .fold<double>(0, (sum, e) => sum + e.amount);
     return _GroupSection(
       title: 'Sem grupo',
-      total: total,
       entries: loose,
       onRefresh: widget.onRefresh,
       onEdit: widget.onEdit,
@@ -478,14 +473,12 @@ class _NoResults extends StatelessWidget {
 
 class _GroupSection extends StatelessWidget {
   final String title;
-  final double total;
   final List<Entry> entries;
   final Future<void> Function() onRefresh;
   final void Function(Entry entry) onEdit;
 
   const _GroupSection({
     required this.title,
-    required this.total,
     required this.entries,
     required this.onRefresh,
     required this.onEdit,
@@ -494,6 +487,15 @@ class _GroupSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) return const SizedBox.shrink();
+    final counted = entries.where((entry) => entry.countsInPlanned);
+    final mixed = entries.any((entry) => entry.isIncome) &&
+        entries.any((entry) => entry.isExpense);
+    final income = counted
+        .where((entry) => entry.isIncome)
+        .fold<double>(0, (total, entry) => total + entry.amount);
+    final expenses = counted
+        .where((entry) => entry.isExpense)
+        .fold<double>(0, (total, entry) => total + entry.amount);
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Container(
@@ -515,11 +517,15 @@ class _GroupSection extends StatelessWidget {
                         fontSize: 19, fontWeight: FontWeight.w900),
                   ),
                 ),
-                Text(
-                  money(total),
-                  style: TextStyle(
-                      fontWeight: FontWeight.w900, color: OriaTheme.blueDark),
-                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 14,
+              runSpacing: 4,
+              children: [
+                if (income > 0) Text('Entradas ${money(income)}'),
+                if (expenses > 0) Text('Saídas ${money(expenses)}'),
               ],
             ),
             const SizedBox(height: 4),
@@ -529,16 +535,26 @@ class _GroupSection extends StatelessWidget {
                   color: OriaTheme.muted, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
-            ...entries.map(
-              (entry) => EntryTile(
-                // Sem chave, depois de apagar um item o estado de um
-                // cartão (pago/salvando) passava para o vizinho.
-                key: ValueKey(entry.id),
-                entry: entry,
-                onChanged: onRefresh,
-                onTap: () => onEdit(entry),
-              ),
-            ),
+            for (final section in (mixed
+                ? [
+                    entries.where((e) => e.isIncome),
+                    entries.where((e) => !e.isIncome)
+                  ]
+                : [entries])) ...[
+              if (mixed)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6, top: 4),
+                  child: Text(section.first.isIncome
+                      ? 'Entradas do grupo'
+                      : 'Saídas do grupo'),
+                ),
+              for (final entry in section)
+                EntryTile(
+                    key: ValueKey(entry.id),
+                    entry: entry,
+                    onChanged: onRefresh,
+                    onTap: () => onEdit(entry)),
+            ],
           ],
         ),
       ),
@@ -583,7 +599,7 @@ class _EmptyMonth extends StatelessWidget {
         border: Border.all(color: OriaTheme.cardBorder),
       ),
       child: Text(
-        'Esse mês ainda está vazio. Adicione lançamentos pelo botão + e acompanhe tudo por aqui.',
+        'Este mês ainda está vazio. Toque em + Novo e experimente registrar uma conta de luz de R\$ 150,00.',
         textAlign: TextAlign.center,
         style: TextStyle(
             color: OriaTheme.muted, fontWeight: FontWeight.w600, height: 1.4),

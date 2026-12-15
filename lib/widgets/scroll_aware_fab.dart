@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-/// Esconde o botão flutuante enquanto a pessoa rola a lista para baixo e o
-/// mostra de novo ao rolar para cima ou ao chegar ao fim.
+/// Esconde o botão flutuante durante a rolagem para baixo e o mostra ao parar.
 ///
 /// No iPhone, o "+ Novo" ficava sobre o menu (⋮) e o valor dos itens,
 /// obrigando a rolar para conseguir tocar neles.
@@ -23,12 +22,13 @@ class FabScrollController extends ChangeNotifier {
     if (notification.depth != 0) return false;
     final metrics = notification.metrics;
     if (metrics.axis != Axis.vertical) return false;
-    if (metrics.pixels >= metrics.maxScrollExtent - 24 ||
-        metrics.pixels <= metrics.minScrollExtent) {
+    if (notification is ScrollEndNotification) {
       _set(true);
     } else if (notification is UserScrollNotification) {
-      if (notification.direction == ScrollDirection.reverse) _set(false);
-      if (notification.direction == ScrollDirection.forward) _set(true);
+      _set(notification.direction != ScrollDirection.reverse);
+    } else if (notification is ScrollUpdateNotification) {
+      final change = notification.scrollDelta ?? 0;
+      if (change != 0) _set(change < 0);
     }
     return false;
   }
@@ -50,17 +50,20 @@ class ScrollAwareFab extends StatelessWidget {
       listenable: controller,
       builder: (context, child) {
         final visible = controller.visible;
+        final duration = MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 180);
         return IgnorePointer(
           ignoring: !visible,
           child: ExcludeSemantics(
             excluding: !visible,
             child: AnimatedSlide(
               offset: visible ? Offset.zero : const Offset(0, 2),
-              duration: const Duration(milliseconds: 180),
+              duration: duration,
               child: AnimatedOpacity(
                 opacity: visible ? 1 : 0,
-                duration: const Duration(milliseconds: 180),
-                child: child,
+                duration: duration,
+                child: TickerMode(enabled: visible, child: child!),
               ),
             ),
           ),

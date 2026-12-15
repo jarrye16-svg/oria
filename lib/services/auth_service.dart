@@ -3,8 +3,18 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'supabase_service.dart';
+import 'push_notification_service.dart';
+
+const accountDeletionPhrase = 'EXCLUIR MINHA CONTA';
 
 class AuthService {
+  Future<void> deleteOwnAccount(String confirmation) async {
+    await withTimeout(supabase.rpc('delete_own_account', params: {
+      'p_confirmation': confirmation,
+    }));
+    await supabase.auth.signOut(scope: SignOutScope.local);
+  }
+
   /// ID do cliente OAuth "Aplicativo da Web" do Google Cloud.
   /// No app instalado, é passado no build com --dart-define=GOOGLE_WEB_CLIENT_ID=...
   static const String _googleWebClientId =
@@ -98,14 +108,23 @@ class AuthService {
     await supabase.auth.updateUser(UserAttributes(password: password));
   }
 
-  Future<void> updateProfile({required String name, String? password}) async {
+  Future<void> updateProfile({
+    required String name,
+    String? password,
+    String? currentPassword,
+  }) async {
     final user = currentUser;
     if (user == null)
       throw const AuthException('Entre novamente para editar sua conta.');
+    if (password != null &&
+        (currentPassword == null || currentPassword.isEmpty)) {
+      throw const AuthException('Informe a senha atual.');
+    }
     await supabase.auth.updateUser(
       UserAttributes(
         data: {...?user.userMetadata, 'full_name': name.trim()},
         password: password,
+        currentPassword: password == null ? null : currentPassword,
       ),
     );
   }
@@ -156,6 +175,11 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    try {
+      await PushNotificationService().disableForThisDevice();
+    } catch (_) {
+      // AuthGate reapplies local suppression after sign-out.
+    }
     if (!kIsWeb && _googleReady) {
       try {
         await GoogleSignIn.instance.signOut();

@@ -23,9 +23,11 @@ class DashboardScreen extends StatelessWidget {
   final double goalContributions;
   final VoidCallback onPreviousMonth;
   final VoidCallback onNextMonth;
+  final VoidCallback? onCurrentMonth;
   final Future<void> Function() onRefresh;
   final VoidCallback? onSwitchHouse;
   final VoidCallback onAdd;
+  final ValueChanged<Entry> onEdit;
   final void Function(String mode) onOpenMode;
   final void Function(String mode) onAddForMode;
 
@@ -40,9 +42,11 @@ class DashboardScreen extends StatelessWidget {
     required this.goalContributions,
     required this.onPreviousMonth,
     required this.onNextMonth,
+    this.onCurrentMonth,
     required this.onRefresh,
     this.onSwitchHouse,
     required this.onAdd,
+    required this.onEdit,
     required this.onOpenMode,
     required this.onAddForMode,
   });
@@ -62,10 +66,6 @@ class DashboardScreen extends StatelessWidget {
         .where((entry) => entry.isIncome)
         .fold<double>(0, (sum, entry) => sum + entry.amount);
 
-    final entradasConfirmadas = monthEntries
-        .where((entry) => entry.isIncome && entry.isPaid)
-        .fold<double>(0, (sum, entry) => sum + entry.amount);
-
     final despesasPrevistas = monthEntries
         .where((entry) => entry.isExpense)
         .fold<double>(0, (sum, entry) => sum + entry.amount);
@@ -74,11 +74,6 @@ class DashboardScreen extends StatelessWidget {
 
     final pagoConfirmado = monthEntries
         .where((entry) => entry.isExpense && entry.isPaid)
-        .fold<double>(0, (sum, entry) => sum + entry.amount);
-
-    final saldoAtual = entradasConfirmadas - pagoConfirmado;
-    final faltaPagar = monthEntries
-        .where((entry) => entry.isExpense && !entry.isPaid)
         .fold<double>(0, (sum, entry) => sum + entry.amount);
 
     final cards = [
@@ -136,8 +131,10 @@ class DashboardScreen extends StatelessWidget {
               month: month,
               onPrevious: onPreviousMonth,
               onNext: onNextMonth,
+              onCurrent: onCurrentMonth,
             ),
             const SizedBox(height: 18),
+
             if (loading)
               const LinearProgressIndicator(
                   semanticsLabel: 'Carregando os dados do mês'),
@@ -154,6 +151,15 @@ class DashboardScreen extends StatelessWidget {
                   icon: const Icon(Icons.refresh),
                   label: const Text('Tentar novamente')),
             ] else ...[
+              if (monthEntries.isEmpty)
+                Card(
+                    child: ListTile(
+                  title: const Text('O mês começa aqui'),
+                  subtitle: const Text(
+                      'Exemplo: Mercado · R\$ 150. Registre uma despesa para começar a acompanhar os gastos da casa.'),
+                  trailing:
+                      TextButton(onPressed: onAdd, child: const Text('Novo')),
+                )),
               GridView.builder(
                 itemCount: cards.length,
                 shrinkWrap: true,
@@ -166,12 +172,6 @@ class DashboardScreen extends StatelessWidget {
                 ),
                 itemBuilder: (_, index) => cards[index],
               ),
-              const SizedBox(height: 12),
-              _PaymentProgress(
-                  total: despesasPrevistas,
-                  paid: pagoConfirmado,
-                  remaining: faltaPagar,
-                  realizedBalance: saldoAtual),
               const SizedBox(height: 24),
               const _SectionTitle(
                 title: 'Áreas do mês',
@@ -213,6 +213,7 @@ class DashboardScreen extends StatelessWidget {
               const SizedBox(height: 12),
               _MonthAgenda(
                   entries: entries,
+                  onEdit: onEdit,
                   key: ValueKey((house.id, month.year, month.month))),
             ],
           ],
@@ -229,6 +230,7 @@ class DashboardScreen extends StatelessWidget {
   ];
 
   String _entryMode(Entry entry) {
+    if (entry.isIncome) return EntryMode.income;
     if ((entry.mode ?? '').isNotEmpty) return entry.mode!;
 
     EntryGroup? group;
@@ -241,8 +243,6 @@ class DashboardScreen extends StatelessWidget {
 
     final name = group?.name.toLowerCase() ?? '';
 
-    if (name.contains('entrada') || name.contains('receita'))
-      return EntryMode.income;
     if (name.contains('cart')) return EntryMode.cardInvoice;
     if (name.contains('moto') ||
         name.contains('carro') ||
@@ -252,69 +252,6 @@ class DashboardScreen extends StatelessWidget {
     if (name.contains('terce') || name.contains('outro'))
       return EntryMode.thirdParty;
     return EntryMode.fixedExpense;
-  }
-}
-
-class _PaymentProgress extends StatelessWidget {
-  final double total;
-  final double paid;
-  final double remaining;
-  final double realizedBalance;
-
-  const _PaymentProgress({
-    required this.total,
-    required this.paid,
-    required this.remaining,
-    required this.realizedBalance,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final progress =
-        total > 0 ? (paid / total).clamp(0.0, 1.0).toDouble() : 0.0;
-    final percent = (progress * 100).toStringAsFixed(1).replaceAll('.', ',');
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: OriaTheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: OriaTheme.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Progresso dos pagamentos',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 8),
-          Text(total > 0 ? '$percent% pago' : 'Nenhuma despesa prevista',
-              style: TextStyle(
-                  color: OriaTheme.muted, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              color: OriaTheme.blue,
-              backgroundColor: OriaTheme.surfaceAlt,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text('Falta pagar', style: TextStyle(color: OriaTheme.muted)),
-          Text(money(remaining),
-              style:
-                  const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-          const Divider(height: 24),
-          Text('Saldo realizado', style: TextStyle(color: OriaTheme.muted)),
-          Text(money(realizedBalance),
-              style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  color: realizedBalance < 0
-                      ? OriaTheme.danger
-                      : OriaTheme.success)),
-        ],
-      ),
-    );
   }
 }
 
@@ -556,8 +493,9 @@ class _ModeShortcutCard extends StatelessWidget {
 }
 
 class _MonthAgenda extends StatefulWidget {
-  const _MonthAgenda({super.key, required this.entries});
+  const _MonthAgenda({super.key, required this.entries, required this.onEdit});
   final List<Entry> entries;
+  final ValueChanged<Entry> onEdit;
 
   @override
   State<_MonthAgenda> createState() => _MonthAgendaState();
@@ -607,7 +545,8 @@ class _MonthAgendaState extends State<_MonthAgenda> {
       for (final entry in entries.take(_limit))
         Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: _RecentEntryTile(entry: entry)),
+            child: _RecentEntryTile(
+                entry: entry, onTap: () => widget.onEdit(entry))),
       if (entries.length > _limit)
         TextButton(
             onPressed: () => setState(() => _limit += 8),
@@ -618,86 +557,94 @@ class _MonthAgendaState extends State<_MonthAgenda> {
 
 class _RecentEntryTile extends StatelessWidget {
   final Entry entry;
+  final VoidCallback onTap;
 
-  const _RecentEntryTile({required this.entry});
+  const _RecentEntryTile({required this.entry, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final statusColor = EntryStatus.color(entry.status);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: OriaTheme.surface,
+    return Material(
+      color: OriaTheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: OriaTheme.cardBorder),
+        side: BorderSide(color: OriaTheme.cardBorder),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color:
-                  entry.isIncome ? OriaTheme.successSoft : OriaTheme.dangerSoft,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: OriaIcon(
-              entry.isIncome ? OriaGlyph.income : OriaGlyph.expense,
-              color: entry.isIncome ? OriaTheme.success : OriaTheme.danger,
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  entry.title,
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  dateLabel(entry.dueDate),
-                  style: TextStyle(
-                    color: OriaTheme.muted,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
             children: [
-              Text(
-                money(entry.amount),
-                style: const TextStyle(fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 6),
               Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(999),
+                  color: entry.isIncome
+                      ? OriaTheme.successSoft
+                      : OriaTheme.dangerSoft,
+                  borderRadius: BorderRadius.circular(16),
                 ),
-                child: Text(
-                  entry.status == EntryStatus.partial
-                      ? 'Parcial · valor total'
-                      : EntryStatus.label(entry.status),
-                  style: TextStyle(
-                    color: statusColor,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 11,
+                child: OriaIcon(
+                  entry.isIncome ? OriaGlyph.income : OriaGlyph.expense,
+                  color: entry.isIncome ? OriaTheme.success : OriaTheme.danger,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.title,
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      dateLabel(entry.dueDate),
+                      style: TextStyle(
+                        color: OriaTheme.muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    money(entry.amount),
+                    style: const TextStyle(fontWeight: FontWeight.w900),
                   ),
-                ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      entry.status == EntryStatus.partial
+                          ? 'Parcial · valor total'
+                          : EntryStatus.label(entry.status),
+                      style: TextStyle(
+                        color: statusColor,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -772,7 +719,7 @@ class _EmptyDashboard extends StatelessWidget {
         border: Border.all(color: OriaTheme.cardBorder),
       ),
       child: Text(
-        'Esse mês ainda está vazio. Use o botão + para lançar entradas, contas, cartões e porquinhos.',
+        'Este mês ainda está vazio. Use o botão + para lançar entradas, contas, cartões e porquinhos.',
         style: TextStyle(
           color: OriaTheme.muted,
           height: 1.4,

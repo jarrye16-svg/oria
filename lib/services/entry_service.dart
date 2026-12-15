@@ -6,7 +6,37 @@ import '../models/entry_group.dart';
 import 'supabase_service.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+typedef EntryWriteReceipt = ({String id, String updatedAt});
+
 class EntryService {
+  static const assistantBackendEnabled =
+      bool.fromEnvironment('ORIA_ENABLE_HOUSE_ASSISTANT_DB');
+
+  Future<String?> ensureAssistantExpenseGroup(
+      String houseId, String name) async {
+    final data = await withTimeout(supabase.rpc(
+        'ensure_assistant_expense_group',
+        params: {'p_house_id': houseId, 'p_name': name}));
+    return data as String?;
+  }
+
+  Future<DateTime?> getSharedReportMonth(String houseId) async {
+    final row = await withTimeout(supabase
+        .from('house_shared_report_months')
+        .select('report_month')
+        .eq('house_id', houseId)
+        .maybeSingle());
+    final value = row?['report_month'];
+    return value is String ? DateTime.tryParse(value) : null;
+  }
+
+  Future<void> shareReportMonth(String houseId, DateTime month) async {
+    await withTimeout(supabase.from('house_shared_report_months').upsert({
+      'house_id': houseId,
+      'report_month': isoDate(monthStart(month)),
+    }));
+  }
+
   Future<Set<String>> getExistingEntryIds(
     String houseId,
     Iterable<String> ids,
@@ -112,8 +142,14 @@ class EntryService {
         end: DateTime(month.year, month.month + 1));
   }
 
+  Future<List<Entry>> getOverdueCandidates(String houseId, DateTime today) =>
+      _readEntries(houseId, overdueOn: today);
+
   Future<List<Entry>> _readEntries(String houseId,
-      {DateTime? month, DateTime? start, DateTime? end}) async {
+      {DateTime? month,
+      DateTime? start,
+      DateTime? end,
+      DateTime? overdueOn}) async {
     final entries = <Entry>[];
     while (true) {
       var query = supabase.from('entries').select().eq('house_id', houseId);
@@ -123,6 +159,14 @@ class EntryService {
         query = query
             .gte('competence_month', isoDate(start))
             .lt('competence_month', isoDate(end));
+      }
+      if (overdueOn != null) {
+        query = query
+            .eq('type', 'expense')
+            .not('status', 'in', '(paid,ignored,canceled)')
+            .or('due_date.lt.${isoDate(overdueOn)},'
+                'and(card_id.not.is.null,due_date.is.null,'
+                'competence_month.lte.${isoDate(monthStart(overdueOn))})');
       }
       final rows = await query
           .order('competence_month', ascending: false)
@@ -156,6 +200,7 @@ class EntryService {
     String? mode,
     String? cardId,
     String? goalId,
+    void Function(List<EntryWriteReceipt>)? onCreated,
   }) async {
     if (!amount.isFinite || amount <= 0 || amount > 9999999999.99) {
       throw ArgumentError(
@@ -184,13 +229,54 @@ class EntryService {
       payload['paid_at'] =
           status == 'paid' ? DateTime.now().toUtc().toIso8601String() : null;
       if (requestId != null) payload['id'] = requestId;
-      await withTimeout(supabase.from('entries').upsert(payload));
+      await _writeNewEntries(payload, onCreated);
     } else {
       final rows = await withTimeout(
         supabase.from('entries').update(payload).eq('id', id).select('id'),
       );
       ensureChanged(rows, _missingEntryMessage);
     }
+  }
+
+  Future<void> _writeNewEntries(
+      Object payload, void Function(List<EntryWriteReceipt>)? onCreated) async {
+    final query = supabase.from('entries').upsert(
+          payload,
+          ignoreDuplicates: onCreated != null,
+        );
+    if (onCreated == null) {
+      await withTimeout(query);
+      return;
+    }
+    final rows = await withTimeout(query.select('id,updated_at'));
+    onCreated([
+      for (final row in rows)
+        if (row['id'] is String && row['updated_at'] is String)
+          (id: row['id'] as String, updatedAt: row['updated_at'] as String),
+    ]);
+  }
+
+  Future<int> undoVinciEntries(
+      String houseId, List<EntryWriteReceipt> receipts) async {
+    final author = supabase.auth.currentUser;
+    if (author == null) return 0;
+    final idsByVersion = <String, List<String>>{};
+    for (final receipt in receipts) {
+      (idsByVersion[receipt.updatedAt] ??= []).add(receipt.id);
+    }
+    var removed = 0;
+    for (final version in idsByVersion.entries) {
+      final rows = await withTimeout(supabase
+          .from('entries')
+          .delete()
+          .eq('house_id', houseId)
+          .eq('created_by', author.id)
+          .inFilter('id', version.value)
+          .eq('updated_at', version.key)
+          .select('id'));
+      removed += rows.length;
+    }
+    return removed;
   }
 
   static const _missingEntryMessage =
@@ -208,7 +294,14 @@ class EntryService {
     required DateTime? dueDate,
     required String? notes,
     required String mode,
+    String? cardId,
+    String? responsible,
+    int remainderCents = 0,
+    void Function(List<EntryWriteReceipt>)? onCreated,
   }) async {
+    if (remainderCents < 0 || remainderCents >= count) {
+      throw ArgumentError('Ajuste inválido no total das parcelas.');
+    }
     if (count < 2 || count > 60 || requestIds.length != count) {
       throw ArgumentError('Informe de 2 a 60 parcelas.');
     }
@@ -237,24 +330,27 @@ class EntryService {
         'house_id': houseId,
         'group_id': groupId,
         'title': '${title.trim()} (${index + 1}/$count)',
-        'amount': installmentAmount,
+        'installment_series_id': requestIds.first,
+        'amount': ((installmentAmount * 100).round() +
+                (index < remainderCents ? 1 : 0)) /
+            100,
         'type': 'expense',
         'status': 'pending',
         'competence_month': isoDate(installmentMonth),
         'due_date':
             installmentDueDate == null ? null : isoDate(installmentDueDate),
-        'responsible': null,
+        'responsible': responsible,
         'notes': notes?.trim().isEmpty ?? true ? null : notes!.trim(),
         'is_recurring': false,
         'mode': mode,
-        'card_id': null,
+        'card_id': cardId,
         'goal_id': null,
         'paid_at': null,
         'paid_by': null,
       };
     });
 
-    await withTimeout(supabase.from('entries').upsert(payloads));
+    await _writeNewEntries(payloads, onCreated);
   }
 
   DateTime? _sameDayInMonth(DateTime? date, DateTime month) {
@@ -320,6 +416,7 @@ class EntryService {
   Future<List<Entry>> previewNextMonth({
     required String houseId,
     required DateTime currentMonth,
+    String? sourceEntryId,
   }) async {
     final sourceMonth = monthStart(currentMonth);
     final targetMonth = nextMonth(sourceMonth);
@@ -335,6 +432,7 @@ class EntryService {
     final preview = <Entry>[];
 
     for (final entry in sourceEntries) {
+      if (sourceEntryId != null && entry.id != sourceEntryId) continue;
       if (!entry.isRecurring || !entry.countsInPlanned) continue;
       // Compras de cartão e parcelas já lançadas não são recorrência.
       if (entry.isExpense &&
@@ -349,6 +447,7 @@ class EntryService {
   Future<int> generateNextMonth({
     required String houseId,
     required DateTime currentMonth,
+    String? sourceEntryId,
   }) async {
     final sourceMonth = monthStart(currentMonth);
     final targetMonth = nextMonth(sourceMonth);
@@ -356,6 +455,7 @@ class EntryService {
     final entries = await previewNextMonth(
       houseId: houseId,
       currentMonth: currentMonth,
+      sourceEntryId: sourceEntryId,
     );
     final payloads = entries.map((entry) {
       return {
@@ -449,5 +549,35 @@ class EntryService {
       rows,
       'Este lançamento já não existia. Atualize a lista para ver a situação atual.',
     );
+  }
+
+  Future<List<Entry>> getInstallmentSeries(Entry entry) async {
+    final seriesId = entry.installmentSeriesId;
+    if (seriesId == null) return [];
+    final rows = await withTimeout(supabase
+        .from('entries')
+        .select()
+        .eq('house_id', entry.houseId)
+        .eq('installment_series_id', seriesId)
+        .order('competence_month'));
+    return rows
+        .map((row) => Entry.fromMap(Map<String, dynamic>.from(row)))
+        .toList();
+  }
+
+  Future<int> deleteInstallmentSeries(
+      Entry entry, List<Entry> confirmed) async {
+    final seriesId = entry.installmentSeriesId;
+    if (seriesId == null || confirmed.isEmpty) return 0;
+    final ids = confirmed.map((row) => row.id).toList();
+    final rows = await withTimeout(supabase
+        .from('entries')
+        .delete()
+        .eq('house_id', entry.houseId)
+        .eq('installment_series_id', seriesId)
+        .inFilter('id', ids)
+        .select('id'));
+    ensureChanged(rows, _missingEntryMessage);
+    return rows.length;
   }
 }

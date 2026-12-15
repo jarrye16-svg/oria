@@ -12,6 +12,37 @@ void main() {
   setUpAll(() => initializeDateFormatting('pt_BR'));
 
   testWidgets(
+      'Maiores gastos fica restrito a despesas mesmo em categoria mista',
+      (tester) async {
+    Entry row(String id, String title, String type, int amount) =>
+        Entry.fromMap({
+          'id': id,
+          'house_id': 'fake',
+          'title': title,
+          'type': type,
+          'amount': amount,
+          'status': 'pending',
+          'competence_month': '2026-12-01',
+          'group_id': 'casa',
+        });
+    await tester.pumpWidget(MaterialApp(
+        home: ReportsScreen(
+      house: const House(id: 'fake', name: 'Casa de exemplo', role: 'admin'),
+      month: DateTime(2026, 12),
+      groups: const [],
+      loadHistory: (_, __) async => [
+        row('1', 'Gorjeta fictícia', 'income', 950),
+        row('2', 'Mercado fictício', 'expense', 700),
+      ],
+    )));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Maiores gastos'), 350,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text('Mercado fictício'), findsOneWidget);
+    expect(find.text('Gorjeta fictícia'), findsNothing);
+  });
+
+  testWidgets(
       'Troca de ano, falha e resposta atrasada preservam o mês escolhido',
       (tester) async {
     final requests = <Completer<List<Entry>>>[];

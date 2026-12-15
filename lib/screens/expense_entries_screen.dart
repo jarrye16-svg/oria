@@ -95,7 +95,7 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
   Widget build(BuildContext context) {
     final paid = widget.paidOnly;
     final title = paid ? 'Pago no mês' : 'Saídas';
-    final accent = paid ? OriaTheme.success : OriaTheme.accentAlt;
+    final accent = paid ? OriaTheme.blue : OriaTheme.accentAlt;
     final expenses = _entries
         .where((entry) =>
             entry.countsInPlanned &&
@@ -147,9 +147,8 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
                       children: [
                         CircleAvatar(
                           radius: 24,
-                          backgroundColor: paid
-                              ? OriaTheme.successSoft
-                              : OriaTheme.blueSoft,
+                          backgroundColor:
+                              paid ? OriaTheme.blueSoft : OriaTheme.blueSoft,
                           child: Icon(
                             paid
                                 ? Icons.verified_rounded

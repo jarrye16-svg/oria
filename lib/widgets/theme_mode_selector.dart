@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/theme.dart';
 import '../app/theme_controller.dart';
 
-/// Escolha de aparência: Claro, Escuro ou Automático (segue o aparelho).
+/// Escolha de aparência: Claro, Escuro ou Automático por horário.
 class ThemeModeSelector extends StatelessWidget {
   const ThemeModeSelector({super.key, this.controller});
 
@@ -21,7 +21,7 @@ class ThemeModeSelector extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: themeController,
       builder: (context, mode, _) {
-        final systemBrightness = MediaQuery.platformBrightnessOf(context);
+        final brightness = Theme.of(context).brightness;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -43,8 +43,8 @@ class ThemeModeSelector extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               mode == ThemeMode.system
-                  ? 'O Oria acompanha o tema do sistema. Agora está no modo '
-                      '${systemBrightness == Brightness.dark ? 'escuro' : 'claro'}.'
+                  ? 'Modo escuro das 19h às 7h, pelo horário do aparelho. '
+                      'Agora está no modo ${brightness == Brightness.dark ? 'escuro' : 'claro'}.'
                   : 'A troca vale na hora e fica salva neste aparelho.',
               style: TextStyle(
                 color: OriaTheme.muted,

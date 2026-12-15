@@ -34,6 +34,7 @@ flutter:
     - assets/images/parlavinci_logo_escura.png
     - assets/images/parlavinci_logo_clara.png
     - assets/images/google_g.png
+    - assets/images/vinci_aprovado.webp
 
   fonts:
     - family: OriaSans

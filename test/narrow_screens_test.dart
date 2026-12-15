@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:oria/core/formatters.dart';
 import 'package:oria/models/entry.dart';
 import 'package:oria/models/entry_group.dart';
 import 'package:oria/models/house.dart';
@@ -63,6 +64,31 @@ Future<void> _phone(WidgetTester tester, double width) async {
 
 void main() {
   setUpAll(() => initializeDateFormatting('pt_BR'));
+
+  testWidgets('Mês não mistura receita e gasto no total de um grupo',
+      (tester) async {
+    await _phone(tester, 320);
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: MonthScreen(
+      house: _house,
+      month: DateTime(2026, 12),
+      groups: _groups,
+      entries: [
+        _entry('a', 'Gorjeta', 250, 'income', 'paid', 'g2'),
+        _entry('b', 'Mercado', 700, 'expense', 'pending', 'g2'),
+      ],
+      loading: false,
+      error: null,
+      onPreviousMonth: () {},
+      onNextMonth: () {},
+      onRefresh: () async {},
+      onEdit: (_) {},
+    ))));
+    expect(find.text('Entradas ${money(250)}'), findsOneWidget);
+    expect(find.text('Saídas ${money(700)}'), findsOneWidget);
+    expect(find.text(money(950)), findsNothing);
+  });
 
   for (final width in [320.0, 375.0]) {
     testWidgets('Mês: busca e filtros cabem e funcionam em ${width.toInt()} px',
