@@ -55,10 +55,6 @@ class MonthHeader extends StatelessWidget {
                     letterSpacing: -0.4,
                   ),
                 ),
-                if (onCurrent != null &&
-                    monthStart(month) != monthStart(DateTime.now()))
-                  TextButton(
-                      onPressed: onCurrent, child: const Text('Este mês')),
               ],
             ),
           ),
