@@ -4,7 +4,7 @@ O frontend web é compilado e servido pelo Cloudflare Pages a partir deste
 repositório. Dados, autenticação e Edge Functions continuam no Supabase.
 
 ```txt
-GitHub (main) -> Cloudflare Pages -> https://oria.bravuni.dev/oria/ -> Supabase
+GitHub (main) -> Cloudflare Pages -> https://ovinci.bravuni.dev/oria/ -> Supabase
 ```
 
 ## Configuração do projeto
@@ -27,6 +27,13 @@ financeiras e testes, compila com base `/oria/` e recusa bundle sem a
 configuração pública ou com chave privilegiada. Se algo falhar, a versão
 publicada anterior continua no ar.
 
+## Endereços
+
+O endereço principal é `ovinci.bravuni.dev`. `oria.bravuni.dev` serve o mesmo app e
+deve continuar ativo: sessões, PWAs instalados e notificações pertencem ao endereço
+em que foram criados e não passam para o outro. Os dois precisam estar em Redirect
+URLs no Supabase Auth.
+
 ## Caminhos
 
 - O app continua em `/oria/`. Isso preserva convites, PWAs instalados, sessões e
@@ -40,8 +47,8 @@ publicada anterior continua no ar.
 
 Outros branches geram um endereço `*.pages.dev`. Eles usam o **mesmo Supabase de
 produção**: teste só com conta de teste. O login com Google e os links de
-redefinição de senha voltam para `oria.bravuni.dev`, porque só esse endereço
-está autorizado no Supabase Auth. Teste esses dois no domínio oficial.
+redefinição de senha só voltam para endereços autorizados no Supabase Auth, e os
+`*.pages.dev` não estão. Teste esses dois no domínio oficial.
 
 ## Rollback
 

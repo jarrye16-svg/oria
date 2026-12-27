@@ -10,6 +10,7 @@ Cadastro de novos usuarios continua permitido. Isso e aceitavel para teste real,
    - Site URL:
      https://oria.bravuni.dev/oria/
    - Redirect URLs:
+     https://ovinci.bravuni.dev/oria/**
      https://oria.bravuni.dev/oria/**
 
 2. SQL Editor
