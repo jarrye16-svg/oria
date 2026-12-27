@@ -166,14 +166,10 @@ class _LoginScreenState extends State<LoginScreen>
           password: _passwordController.text,
         );
 
+        // Sem confirmação por e-mail no Supabase, a conta já nasce com sessão.
+        // Com a confirmação ligada, não há sessão e o fluxo segue pelo código.
         if (response.session != null) {
-          await _auth.signOut();
-          if (!mounted) return;
-          setState(() {
-            _message =
-                'A confirmação por código ainda não está ativada para o cadastro. Tente novamente mais tarde.';
-            _successMessage = false;
-          });
+          await widget.onLoggedIn();
           return;
         }
 
