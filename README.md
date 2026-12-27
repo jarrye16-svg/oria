@@ -13,8 +13,9 @@ flutter analyze
 
 ## Versão pública
 
-O site web/PWA é servido pelo SRV-ORIA (S20 FE), e os dados e a autenticação
-ficam no projeto Supabase existente. Endereço atual:
+O site web/PWA é compilado e servido pelo Cloudflare Pages
+([detalhes](docs/CLOUDFLARE_PAGES.md)), e os dados e a autenticação ficam no
+projeto Supabase existente. Endereço atual:
 
 ```txt
 https://oria.bravuni.dev/oria/

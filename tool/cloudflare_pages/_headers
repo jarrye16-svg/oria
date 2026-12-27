@@ -1,0 +1,14 @@
+/*
+  X-Content-Type-Options: nosniff
+/oria/
+  Cache-Control: no-store
+/oria/manifest.json
+  Cache-Control: no-cache
+/oria/version.json
+  Cache-Control: no-cache
+/oria/flutter_service_worker.js
+  Cache-Control: no-cache
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
