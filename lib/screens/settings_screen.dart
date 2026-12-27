@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
+import '../core/legal.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/account_deletion_button.dart';
 import '../models/entry.dart';
 import '../models/entry_group.dart';
@@ -522,6 +524,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 subtitle:
                     'A pessoa cria sua conta e pode entrar em outra família.',
                 onTap: _openPublicShare,
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          _SettingsSection(
+            title: 'Privacidade e termos',
+            subtitle: 'Saiba quais dados usamos e quais são seus direitos.',
+            children: [
+              _SettingsTile(
+                icon: Icons.privacy_tip_outlined,
+                title: 'Política de Privacidade',
+                subtitle: 'Dados coletados, finalidades e seus direitos.',
+                onTap: () => openLegalUri(context, privacyPolicyUri),
+              ),
+              _SettingsTile(
+                icon: Icons.description_outlined,
+                title: 'Termos de Uso e cookies',
+                subtitle: 'Regras do serviço, preço, cancelamento e reembolso.',
+                onTap: () => openLegalUri(context, termsUri),
+              ),
+              _SettingsTile(
+                icon: Icons.mail_outline_rounded,
+                title: 'Falar com a gente',
+                subtitle: legalContactEmail,
+                onTap: () => openLegalUri(context, legalContactUri),
               ),
             ],
           ),
