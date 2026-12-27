@@ -67,7 +67,7 @@ class PlansScreen extends StatelessWidget {
                 icon: Icons.event_busy_outlined,
                 title: 'Cancelamento fácil',
                 text:
-                    'Você poderá cancelar nesta tela, sem multa. O acesso continua até o fim do período pago.',
+                    'Você poderá cancelar nesta tela. O acesso continua até o fim do período pago.',
               ),
               const _PlanPromise(
                 icon: Icons.currency_exchange_rounded,
