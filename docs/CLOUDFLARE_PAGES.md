@@ -16,10 +16,13 @@ GitHub (main) -> Cloudflare Pages -> https://oria.bravuni.dev/oria/ -> Supabase
 | Comando de build | `bash tool/cloudflare_pages/build.sh` |
 | Diretório de saída | `build/pages` |
 | Diretório raiz | (vazio) |
-| `SUPABASE_URL` | URL do projeto Supabase |
-| `SUPABASE_ANON_KEY` | chave publicável (`sb_publishable_...`), nunca `service_role`/`sb_secret` |
+| Variáveis no painel | nenhuma obrigatória |
 
-O script instala o Flutter 3.50.1, confere as variáveis, roda análise, regras
+A URL e a chave publicável do Supabase vêm de
+`tool/cloudflare_pages/public_config.sh`. `SUPABASE_URL` e `SUPABASE_ANON_KEY` no
+painel têm prioridade. Nunca use `service_role` nem `sb_secret`.
+
+O script instala o Flutter 3.50.1, confere a configuração, roda análise, regras
 financeiras e testes, compila com base `/oria/` e recusa bundle sem a
 configuração pública ou com chave privilegiada. Se algo falhar, a versão
 publicada anterior continua no ar.

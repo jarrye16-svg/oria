@@ -3,12 +3,14 @@
 #
 # Comando de build no painel: bash tool/cloudflare_pages/build.sh
 # Diretório de saída:         build/pages
-# Variáveis obrigatórias:     SUPABASE_URL e SUPABASE_ANON_KEY (chave publicável)
+# Supabase:                   valores públicos em public_config.sh; SUPABASE_URL e
+#                             SUPABASE_ANON_KEY no painel têm prioridade
 #
 # O app continua em /oria/, como no servidor anterior, para preservar links de
 # convite, PWAs instalados, sessões e inscrições de notificação.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+. tool/cloudflare_pages/public_config.sh
 
 FLUTTER_VERSION="${FLUTTER_VERSION:-3.50.1}"
 
