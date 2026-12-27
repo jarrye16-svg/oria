@@ -8,9 +8,9 @@ Cadastro de novos usuarios continua permitido. Isso e aceitavel para teste real,
 
 1. Authentication > URL Configuration
    - Site URL:
-     https://jarrye16-svg.github.io/oria/
+     https://oria.bravuni.dev/oria/
    - Redirect URLs:
-     https://jarrye16-svg.github.io/oria/
+     https://oria.bravuni.dev/oria/**
 
 2. SQL Editor
    - Rodar as migrations em ordem:

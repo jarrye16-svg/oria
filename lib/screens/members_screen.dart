@@ -23,6 +23,8 @@ class _MembersScreenState extends State<MembersScreen> {
   final _emailController = TextEditingController();
 
   bool _loading = true;
+  bool _membersFailed = false;
+  bool _invitesFailed = false;
   bool _saving = false;
   String? _error;
   String? _lastInviteLink;
@@ -49,24 +51,36 @@ class _MembersScreenState extends State<MembersScreen> {
       _error = null;
     });
 
+    // Membros e convites são carregados em paralelo e de forma
+    // independente: uma falha nos convites não esconde a lista de membros.
+    final membersFuture = _orNull(_service.getMembers(widget.house.id));
+    final invitesFuture = _orNull(_service.getInvites(widget.house.id));
+    final members = await membersFuture;
+    final invites = await invitesFuture;
+
+    if (!mounted) return;
+
+    setState(() {
+      _loading = false;
+      _membersFailed = members == null;
+      _invitesFailed = invites == null;
+      if (members != null) _members = members;
+      if (invites != null) _invites = invites;
+      if (members == null) {
+        _error =
+            'Não consegui carregar os membros agora. Puxe a tela para baixo para tentar de novo.';
+      } else if (invites == null) {
+        _error =
+            'Não consegui carregar os convites agora. Puxe a tela para baixo para tentar de novo.';
+      }
+    });
+  }
+
+  static Future<T?> _orNull<T>(Future<T> request) async {
     try {
-      final members = await _service.getMembers(widget.house.id);
-      final invites = await _service.getInvites(widget.house.id);
-
-      if (!mounted) return;
-
-      setState(() {
-        _members = members;
-        _invites = invites;
-        _loading = false;
-      });
+      return await request;
     } catch (_) {
-      if (!mounted) return;
-
-      setState(() {
-        _loading = false;
-        _error = 'Não consegui carregar membros agora. Tente novamente em instantes.';
-      });
+      return null;
     }
   }
 
@@ -197,6 +211,32 @@ class _MembersScreenState extends State<MembersScreen> {
 
   Future<void> _changeRole(HouseMemberInfo member) async {
     final nextRole = member.role == 'admin' ? 'member' : 'admin';
+    final person = member.fullName?.trim().isNotEmpty == true
+        ? member.fullName!.trim()
+        : member.email;
+    final makingAdmin = nextRole == 'admin';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(makingAdmin ? 'Tornar administrador?' : 'Tornar membro?'),
+        content: Text(
+          makingAdmin
+              ? '$person poderá convidar e remover pessoas, alterar permissões e gerenciar categorias desta casa.'
+              : '$person continuará vendo e usando os dados financeiros da casa, mas perderá a permissão para gerenciar pessoas, convites e categorias.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(makingAdmin ? 'Tornar admin' : 'Tornar membro'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
 
     setState(() => _saving = true);
 
@@ -226,7 +266,10 @@ class _MembersScreenState extends State<MembersScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Remover membro?'),
-        content: Text('Isso remove o acesso de ${member.email} a esta casa.'),
+        content: Text(
+          'Isso remove o acesso de ${member.email} a esta casa. '
+          'O histórico financeiro permanece para os outros membros; a conta da pessoa não é excluída.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -234,6 +277,10 @@ class _MembersScreenState extends State<MembersScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: OriaTheme.danger,
+              foregroundColor: Colors.white,
+            ),
             child: const Text('Remover'),
           ),
         ],
@@ -289,15 +336,24 @@ class _MembersScreenState extends State<MembersScreen> {
                 ),
                 const SizedBox(height: 12),
               ],
+              _MembersCard(
+                house: widget.house,
+                currentUserId: AuthService().currentUser?.id,
+                members: _members,
+                loading: _loading && _members.isEmpty,
+                failed: _membersFailed && _members.isEmpty,
+                onChangeRole: _changeRole,
+                onRemove: _removeMember,
+              ),
+              const SizedBox(height: 14),
               _JoinCodeCard(
                 houseName: widget.house.name,
                 saving: _saving,
                 code: _joinCode,
                 onGenerate: _createJoinCode,
                 joinLink: _lastJoinLink,
-                onCopyCode: _lastJoinLink == null
-                    ? null
-                    : () => _copy(_lastJoinLink!),
+                onCopyCode:
+                    _lastJoinLink == null ? null : () => _copy(_lastJoinLink!),
               ),
               const SizedBox(height: 14),
               _InviteCard(
@@ -310,16 +366,10 @@ class _MembersScreenState extends State<MembersScreen> {
                     : () => _copy(_lastInviteLink!),
               ),
               const SizedBox(height: 14),
-              _MembersCard(
-                house: widget.house,
-                currentUserId: AuthService().currentUser?.id,
-                members: _members,
-                onChangeRole: _changeRole,
-                onRemove: _removeMember,
-              ),
-              const SizedBox(height: 14),
               _InvitesCard(
                 invites: _invites,
+                loading: _loading,
+                failed: _invitesFailed,
                 linkFor: _inviteLink,
                 onCopy: _copy,
                 onCancel: _cancelInvite,
@@ -524,6 +574,8 @@ class _MembersCard extends StatelessWidget {
   final House house;
   final String? currentUserId;
   final List<HouseMemberInfo> members;
+  final bool loading;
+  final bool failed;
   final Future<void> Function(HouseMemberInfo member) onChangeRole;
   final Future<void> Function(HouseMemberInfo member) onRemove;
 
@@ -531,6 +583,8 @@ class _MembersCard extends StatelessWidget {
     required this.house,
     required this.currentUserId,
     required this.members,
+    required this.loading,
+    required this.failed,
     required this.onChangeRole,
     required this.onRemove,
   });
@@ -546,7 +600,33 @@ class _MembersCard extends StatelessWidget {
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 10),
-          if (members.isEmpty)
+          if (loading)
+            Row(
+              children: [
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2.4),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Carregando membros...',
+                  style: TextStyle(
+                    color: OriaTheme.muted,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            )
+          else if (failed)
+            Text(
+              'Não consegui carregar a lista agora.',
+              style: TextStyle(
+                color: OriaTheme.muted,
+                fontWeight: FontWeight.w600,
+              ),
+            )
+          else if (members.isEmpty)
             Text(
               'Nenhum membro encontrado.',
               style: TextStyle(
@@ -572,25 +652,53 @@ class _MembersCard extends StatelessWidget {
                   '${member.email} • ${member.role == 'admin' ? 'Administrador' : 'Membro'}${isSelf ? ' • você' : ''}',
                 ),
                 trailing: canManage
-                    ? PopupMenuButton<String>(
-                        onSelected: (value) {
-                          if (value == 'role') onChangeRole(member);
-                          if (value == 'remove') onRemove(member);
-                        },
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: 'role',
-                            child: Text(
-                              member.role == 'admin'
-                                  ? 'Tornar membro'
-                                  : 'Tornar admin',
+                    ? IconButton(
+                        tooltip: 'Ações de ${member.fullName ?? member.email}',
+                        icon: const Icon(Icons.more_vert_rounded),
+                        onPressed: () async {
+                          // A folha inferior não cobre nome/e-mail, inclusive
+                          // em telas pequenas e no tema escuro.
+                          final action = await showModalBottomSheet<String>(
+                            context: context,
+                            useSafeArea: true,
+                            builder: (context) => SafeArea(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ListTile(
+                                    leading: Icon(
+                                      member.role == 'admin'
+                                          ? Icons.person_outline_rounded
+                                          : Icons.admin_panel_settings_outlined,
+                                    ),
+                                    title: Text(
+                                      member.role == 'admin'
+                                          ? 'Tornar membro'
+                                          : 'Tornar admin',
+                                    ),
+                                    onTap: () =>
+                                        Navigator.of(context).pop('role'),
+                                  ),
+                                  ListTile(
+                                    leading: Icon(
+                                      Icons.person_remove_outlined,
+                                      color: OriaTheme.danger,
+                                    ),
+                                    title: Text(
+                                      'Remover acesso',
+                                      style: TextStyle(color: OriaTheme.danger),
+                                    ),
+                                    onTap: () =>
+                                        Navigator.of(context).pop('remove'),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const PopupMenuItem(
-                            value: 'remove',
-                            child: Text('Remover acesso'),
-                          ),
-                        ],
+                          );
+                          if (!context.mounted || action == null) return;
+                          if (action == 'role') onChangeRole(member);
+                          if (action == 'remove') onRemove(member);
+                        },
                       )
                     : null,
               );
@@ -603,12 +711,16 @@ class _MembersCard extends StatelessWidget {
 
 class _InvitesCard extends StatelessWidget {
   final List<HouseInviteInfo> invites;
+  final bool loading;
+  final bool failed;
   final String Function(HouseInviteInfo invite) linkFor;
   final Future<void> Function(String value) onCopy;
   final Future<void> Function(HouseInviteInfo invite) onCancel;
 
   const _InvitesCard({
     required this.invites,
+    this.loading = false,
+    this.failed = false,
     required this.linkFor,
     required this.onCopy,
     required this.onCancel,
@@ -629,7 +741,11 @@ class _InvitesCard extends StatelessWidget {
           const SizedBox(height: 10),
           if (active.isEmpty)
             Text(
-              'Nenhum convite por link pendente.',
+              loading
+                  ? 'Carregando convites...'
+                  : failed
+                      ? 'Não consegui carregar os convites agora.'
+                      : 'Nenhum convite por link pendente.',
               style: TextStyle(
                 color: OriaTheme.muted,
                 fontWeight: FontWeight.w600,
@@ -648,7 +764,7 @@ class _InvitesCard extends StatelessWidget {
                   invite.email,
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
-                subtitle: const Text('Link de convite ativo'),
+                subtitle: Text(_inviteExpiryLabel(invite.expiresAt)),
                 trailing: Wrap(
                   children: [
                     IconButton(
@@ -669,6 +785,16 @@ class _InvitesCard extends StatelessWidget {
       ),
     );
   }
+}
+
+String _inviteExpiryLabel(DateTime? expiresAt) {
+  if (expiresAt == null) return 'Link ativo • uso único';
+  final remaining = expiresAt.difference(DateTime.now());
+  if (remaining.isNegative || remaining == Duration.zero) {
+    return 'Link expirado • atualize os convites';
+  }
+  final minutes = remaining.inMinutes;
+  return 'Expira em ${minutes < 1 ? 'menos de 1' : minutes} min • uso único';
 }
 
 class _NoticeCard extends StatelessWidget {

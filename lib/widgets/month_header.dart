@@ -7,12 +7,14 @@ class MonthHeader extends StatelessWidget {
   final DateTime month;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+  final VoidCallback? onCurrent;
 
   const MonthHeader({
     super.key,
     required this.month,
     required this.onPrevious,
     required this.onNext,
+    this.onCurrent,
   });
 
   @override
@@ -26,7 +28,11 @@ class MonthHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _NavButton(icon: Icons.chevron_left_rounded, onTap: onPrevious),
+          _NavButton(
+            icon: Icons.chevron_left_rounded,
+            label: 'Mês anterior',
+            onTap: onPrevious,
+          ),
           Expanded(
             child: Column(
               children: [
@@ -49,10 +55,18 @@ class MonthHeader extends StatelessWidget {
                     letterSpacing: -0.4,
                   ),
                 ),
+                if (onCurrent != null &&
+                    monthStart(month) != monthStart(DateTime.now()))
+                  TextButton(
+                      onPressed: onCurrent, child: const Text('Este mês')),
               ],
             ),
           ),
-          _NavButton(icon: Icons.chevron_right_rounded, onTap: onNext),
+          _NavButton(
+            icon: Icons.chevron_right_rounded,
+            label: 'Próximo mês',
+            onTap: onNext,
+          ),
         ],
       ),
     );
@@ -61,23 +75,37 @@ class MonthHeader extends StatelessWidget {
 
 class _NavButton extends StatelessWidget {
   final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
-  const _NavButton({required this.icon, required this.onTap});
+  const _NavButton({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: OriaTheme.surfaceAlt,
+    // Sem rótulo, o VoiceOver anunciava só "botão".
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        child: InkWell(
           borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: OriaTheme.surfaceAlt,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(icon, color: OriaTheme.blueDark, size: 24),
+          ),
         ),
-        child: Icon(icon, color: OriaTheme.blueDark, size: 24),
       ),
     );
   }

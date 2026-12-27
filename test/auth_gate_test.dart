@@ -2,12 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:oria/models/house.dart';
 import 'package:oria/screens/auth_gate.dart';
 import 'package:oria/screens/login_screen.dart';
 import 'package:oria/screens/onboarding_screen.dart';
 import 'package:oria/screens/password_reset_screen.dart';
+import 'package:oria/screens/shell_screen.dart';
 import 'package:oria/services/auth_service.dart';
 import 'package:oria/services/house_service.dart';
 
@@ -41,11 +44,14 @@ class FakeHouses extends HouseService {
 }
 
 void main() {
+  setUpAll(() => initializeDateFormatting('pt_BR'));
+
   late FakeAuth auth;
   late FakeHouses houses;
   setUp(() {
     auth = FakeAuth();
     houses = FakeHouses();
+    SharedPreferences.setMockInitialValues({});
   });
   tearDown(() async {
     await auth.events.close();
@@ -69,7 +75,7 @@ void main() {
     await open(tester);
     await tester.pumpAndSettle();
     expect(find.byType(LoginScreen), findsOneWidget);
-    await tester.tap(find.text('Criar meu acesso'));
+    await tester.tap(find.text('Criar conta'));
     await tester.pumpAndSettle();
     expect(find.text('Nome'), findsOneWidget);
     expect(houses.calls, 0);
@@ -142,6 +148,34 @@ void main() {
     auth.events.add(AuthState(AuthChangeEvent.tokenRefreshed, auth.session));
     await tester.pumpAndSettle();
     expect(houses.calls, 1);
+  });
+
+  testWidgets('reopens the last selected house on this account', (
+    tester,
+  ) async {
+    houses.load = () async => const [
+          House(id: 'house-a', name: 'Casa A', role: 'admin'),
+          House(id: 'house-b', name: 'Casa B', role: 'member'),
+        ];
+    await open(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Escolha uma casa'), findsOneWidget);
+    await tester.tap(find.text('Casa B'));
+    await tester.pumpAndSettle();
+    expect(find.text('Escolha uma casa'), findsNothing);
+    expect(
+      tester.widget<ShellScreen>(find.byType(ShellScreen)).house.id,
+      'house-b',
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await open(tester);
+    await tester.pumpAndSettle();
+    expect(find.text('Escolha uma casa'), findsNothing);
+    expect(
+      tester.widget<ShellScreen>(find.byType(ShellScreen)).house.id,
+      'house-b',
+    );
   });
 
   testWidgets('password recovery can finish without looping', (tester) async {

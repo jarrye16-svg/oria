@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app/oria_app.dart';
 import 'app/theme.dart';
 import 'app/theme_controller.dart';
+import 'core/browser_chrome.dart';
 import 'core/supabase_config.dart';
 
 Future<void> main() async {
@@ -14,9 +15,9 @@ Future<void> main() async {
 
   final themeController = OriaThemeController.instance;
   await themeController.load();
-  OriaTheme.usePalette(themeController.resolve(
-    WidgetsBinding.instance.platformDispatcher.platformBrightness,
-  ));
+  OriaTheme.usePalette(themeController.effectiveMode == ThemeMode.dark
+      ? Brightness.dark
+      : Brightness.light);
 
   const config = SupabaseRuntimeConfig.fromEnvironment();
 
@@ -31,6 +32,7 @@ Future<void> main() async {
   );
 
   runApp(const OriaApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) => hideStartupLoading());
 }
 
 class MissingConfigApp extends StatelessWidget {
@@ -59,7 +61,7 @@ class MissingConfigApp extends StatelessWidget {
                     ),
                     SizedBox(height: 12),
                     Text(
-                      'Informe SUPABASE_URL e SUPABASE_ANON_KEY usando --dart-define para iniciar o Oria.',
+                      'Informe SUPABASE_URL e SUPABASE_ANON_KEY usando --dart-define para iniciar o Ovinci.',
                     ),
                     SizedBox(height: 12),
                     SelectableText(

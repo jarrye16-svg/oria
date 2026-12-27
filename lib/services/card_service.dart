@@ -16,11 +16,19 @@ class CardService {
   }
 
   Future<void> deleteCard(String id) async {
-    await supabase.from('financial_cards').delete().eq('id', id);
+    final rows = await withTimeout(
+      supabase.from('financial_cards').delete().eq('id', id).select('id'),
+    );
+    ensureChanged(
+      rows,
+      'O cartão não foi apagado. Só o administrador da casa pode apagar '
+      'cartões; se você é administrador, atualize a lista.',
+    );
   }
 
   Future<void> upsertCard({
     String? id,
+    required String requestId,
     required String houseId,
     required String name,
     required String ownerName,
@@ -43,9 +51,18 @@ class CardService {
     };
 
     if (id == null) {
-      await supabase.from('financial_cards').insert(payload);
+      // Id gerado no aparelho: repetir depois de um tempo esgotado não
+      // cria um segundo cartão.
+      await insertOnce('financial_cards', requestId, payload);
     } else {
-      await supabase.from('financial_cards').update(payload).eq('id', id);
+      final rows = await withTimeout(
+        supabase
+            .from('financial_cards')
+            .update(payload)
+            .eq('id', id)
+            .select('id'),
+      );
+      ensureChanged(rows, 'Este cartão não existe mais. Atualize a lista.');
     }
   }
 }

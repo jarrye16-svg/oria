@@ -38,7 +38,7 @@ class AppLogo extends StatelessWidget {
         if (showText) ...[
           const SizedBox(height: 16),
           Text(
-            'Oria',
+            'Ovinci',
             style: TextStyle(
               color: OriaTheme.blueDark,
               fontSize: 34,

@@ -3,6 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:oria/core/formatters.dart';
 
 void main() {
+  test('display and form use Brazilian decimal and thousands separators', () {
+    for (final fixture
+        in {1146.0: '1.146,00', 120.0: '120,00', 80.5: '80,50'}.entries) {
+      expect(
+          money(fixture.key).replaceAll('\u00a0', ' '), 'R\$ ${fixture.value}');
+      expect(formatMoneyInputValue(fixture.key), fixture.value);
+      expect(tryParseMoney(fixture.value), fixture.key);
+    }
+  });
   test('typing whole numbers does not multiply previously added cents', () {
     const formatter = MoneyInputFormatter();
     var value = TextEditingValue.empty;

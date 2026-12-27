@@ -37,7 +37,7 @@ class ParlavinciSignature extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Oria, by Parlavinci',
+      label: 'Ovinci, by Parlavinci',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,

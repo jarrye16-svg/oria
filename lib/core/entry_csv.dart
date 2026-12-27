@@ -100,7 +100,7 @@ List<Map<String, dynamic>> importEntryCsv(String input, String houseId) {
     throw const FormatException('Arquivo muito grande.');
   final rows = _csvRows(input.replaceFirst('\ufeff', ''));
   if (rows.isEmpty || rows.first.join('|') != entryCsvFields.join('|')) {
-    throw const FormatException('Use um CSV exportado pelo Oria nesta versão.');
+    throw const FormatException('Use um CSV exportado pelo Ovinci nesta versão.');
   }
   final result = <Map<String, dynamic>>[];
   final ids = <String>{};

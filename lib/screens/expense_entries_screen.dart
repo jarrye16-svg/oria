@@ -43,6 +43,7 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
   late DateTime _month;
   late List<Entry> _entries;
   bool _loading = false;
+  int _reloadRequest = 0;
 
   @override
   void initState() {
@@ -52,7 +53,10 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
   }
 
   Future<void> _reloadLocal([int delta = 0]) async {
-    if (!mounted || _loading) return;
+    if (!mounted || (_loading && delta != 0)) return;
+    // Cada recarga tem um número: só a mais recente atualiza a tela. Antes,
+    // uma recarga pedida durante outra era ignorada e a lista ficava velha.
+    final request = ++_reloadRequest;
     final target = DateTime(_month.year, _month.month + delta);
     setState(() => _loading = true);
 
@@ -62,7 +66,7 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
         month: target,
       );
 
-      if (!mounted) return;
+      if (!mounted || request != _reloadRequest) return;
 
       setState(() {
         _entries = latest;
@@ -74,7 +78,7 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
       if (delta > 0) widget.onNextMonth();
       if (delta == 0) await widget.onRefresh();
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || request != _reloadRequest) return;
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text(
@@ -91,7 +95,7 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
   Widget build(BuildContext context) {
     final paid = widget.paidOnly;
     final title = paid ? 'Pago no mês' : 'Saídas';
-    final accent = paid ? OriaTheme.success : OriaTheme.accentAlt;
+    final accent = paid ? OriaTheme.blue : OriaTheme.accentAlt;
     final expenses = _entries
         .where((entry) =>
             entry.countsInPlanned &&
@@ -143,9 +147,8 @@ class _ExpenseEntriesScreenState extends State<ExpenseEntriesScreen> {
                       children: [
                         CircleAvatar(
                           radius: 24,
-                          backgroundColor: paid
-                              ? OriaTheme.successSoft
-                              : OriaTheme.blueSoft,
+                          backgroundColor:
+                              paid ? OriaTheme.blueSoft : OriaTheme.blueSoft,
                           child: Icon(
                             paid
                                 ? Icons.verified_rounded

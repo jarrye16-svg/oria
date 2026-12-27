@@ -104,6 +104,29 @@ class _CardInvoiceDetailScreenState extends State<CardInvoiceDetailScreen> {
   Future<void> _setAllPaid(bool paid) async {
     if (_entries.isEmpty) return;
 
+    if (!paid) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Reabrir fatura?'),
+          content: const Text(
+            'As compras voltarão a aparecer como pendentes e o total pago desta fatura será recalculado. Nenhum lançamento será apagado.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Reabrir fatura'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
     setState(() => _saving = true);
 
     try {
@@ -603,10 +626,10 @@ class _InvoiceEntryTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: paid ? OriaTheme.successSoft : OriaTheme.surfaceAlt,
+        color: paid ? OriaTheme.blueSoft : OriaTheme.surfaceAlt,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: paid ? OriaTheme.successBorder : OriaTheme.cardBorder,
+          color: OriaTheme.cardBorder,
         ),
       ),
       child: Row(
@@ -618,7 +641,7 @@ class _InvoiceEntryTile extends StatelessWidget {
                   ? Icons.check_circle_rounded
                   : Icons.radio_button_unchecked_rounded,
             ),
-            color: paid ? OriaTheme.success : OriaTheme.muted,
+            color: paid ? OriaTheme.blue : OriaTheme.muted,
           ),
           Expanded(
             child: InkWell(

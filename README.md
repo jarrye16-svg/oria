@@ -11,18 +11,14 @@ flutter analyze
 .\tool\run_web_local_secure.ps1
 ```
 
-## Publicar
+## Versão pública
 
-```powershell
-git add .
-git commit -m "Atualiza Oria"
-git push
-```
-
-O GitHub Actions publica em:
+O site web/PWA é compilado e servido pelo Cloudflare Pages
+([detalhes](docs/CLOUDFLARE_PAGES.md)), e os dados e a autenticação ficam no
+projeto Supabase existente. Endereço atual:
 
 ```txt
-https://jarrye16-svg.github.io/oria/
+https://oria.bravuni.dev/oria/
 ```
 
 ## Supabase

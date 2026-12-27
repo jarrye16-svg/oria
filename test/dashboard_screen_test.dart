@@ -59,11 +59,14 @@ void main() {
           onNextMonth: () {},
           onRefresh: () async {},
           onAdd: () {},
+          onEdit: (_) {},
           onOpenMode: (mode) => selected = mode,
           onAddForMode: (_) {},
         ),
       ),
     ));
+
+    expect(find.byTooltip('Atualizar painel'), findsNothing);
 
     final cards = {
       for (final card
@@ -79,11 +82,7 @@ void main() {
     await tester.ensureVisible(find.text('Saídas'));
     await tester.tap(find.text('Saídas'));
     expect(selected, '__expenses__');
-    await tester.scrollUntilVisible(find.text('Falta pagar'), 200,
-        scrollable: find.byType(Scrollable).first);
-    expect(find.text('83,3% pago'), findsOneWidget);
-    expect(find.text(money(100)), findsOneWidget);
-    expect(find.text(money(1500)), findsOneWidget);
+    expect(find.text('Progresso dos pagamentos'), findsNothing);
     final dashboard =
         tester.widget<DashboardScreen>(find.byType(DashboardScreen));
     for (final paid in [false, true]) {
@@ -137,6 +136,7 @@ void main() {
       onNextMonth: () {},
       onRefresh: () async {},
       onAdd: () {},
+      onEdit: (_) {},
       onOpenMode: (_) {},
       onAddForMode: (_) {},
     ))));
@@ -150,8 +150,11 @@ void main() {
         lessThan(t.getTopLeft(find.text('Sem data')).dy));
     expect(find.text('Quitada'), findsNothing);
     await t.ensureVisible(find.text('Todos'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Todos'));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Quitada'), 140,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Quitada'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
@@ -174,11 +177,14 @@ void main() {
                   retries++;
                 },
                 onAdd: () {},
+                onEdit: (_) {},
                 onOpenMode: (_) {},
                 onAddForMode: (_) {})));
     await t.pumpWidget(home(true, null));
     expect(find.byType(SummaryCard), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    // Carregando sem dados: aviso claro, não tela vazia.
+    expect(find.textContaining('Carregando'), findsOneWidget);
     await t.pumpWidget(home(false, 'Falha na consulta'));
     expect(find.text(money(0)), findsNothing);
     await t.tap(find.text('Tentar novamente'));

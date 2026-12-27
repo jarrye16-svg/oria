@@ -3,6 +3,16 @@ import '../models/goal.dart';
 import 'supabase_service.dart';
 
 class GoalService {
+  Future<List<Map<String, dynamic>>> getMovements(String goalId) async {
+    final data = await supabase
+        .from('goal_movements')
+        .select('amount, kind, note, created_at')
+        .eq('goal_id', goalId)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return data.map((row) => Map<String, dynamic>.from(row)).toList();
+  }
+
   Future<List<Goal>> getGoals(String houseId) async {
     final data = await supabase
         .from('goals')
@@ -18,6 +28,7 @@ class GoalService {
 
   Future<void> upsertGoal({
     String? id,
+    required String requestId,
     required String houseId,
     required String name,
     required double targetAmount,
@@ -43,13 +54,20 @@ class GoalService {
     };
 
     if (id == null) {
-      await supabase.from('goals').insert(payload);
+      await insertOnce('goals', requestId, payload);
     } else {
-      await supabase.from('goals').update(payload).eq('id', id);
+      final rows = await withTimeout(
+        supabase.from('goals').update(payload).eq('id', id).select('id'),
+      );
+      ensureChanged(rows, _missingGoalMessage);
     }
   }
 
+  static const _missingGoalMessage =
+      'Este porquinho não existe mais. Atualize a lista.';
+
   Future<void> addMovement({
+    required String requestId,
     required String houseId,
     required String goalId,
     required double amount,
@@ -61,7 +79,9 @@ class GoalService {
         !['deposit', 'withdraw'].contains(kind)) {
       throw ArgumentError('Movimentação inválida.');
     }
-    await supabase.from('goal_movements').insert({
+    // Id gerado no aparelho: repetir depois de um tempo esgotado não
+    // credita o mesmo aporte duas vezes.
+    await insertOnce('goal_movements', requestId, {
       'house_id': houseId,
       'goal_id': goalId,
       'amount': amount,
@@ -71,7 +91,14 @@ class GoalService {
   }
 
   Future<void> deleteGoal(String id) async {
-    await supabase.from('goals').delete().eq('id', id);
+    final rows = await withTimeout(
+      supabase.from('goals').delete().eq('id', id).select('id'),
+    );
+    ensureChanged(
+      rows,
+      'O porquinho não foi apagado. Só o administrador da casa pode apagar '
+      'porquinhos; se você é administrador, atualize a lista.',
+    );
   }
 
   Future<double> getMonthContributions({

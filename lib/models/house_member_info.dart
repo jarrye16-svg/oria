@@ -121,7 +121,7 @@ class CreatedJoinCode {
     return CreatedJoinCode(
       code: map['code'] as String? ?? '',
       token: map['token'] as String? ?? '',
-      houseName: map['house_name'] as String? ?? 'Familia',
+      houseName: map['house_name'] as String? ?? 'Família',
       expiresAt: DateTime.parse(map['expires_at'] as String),
     );
   }
@@ -140,7 +140,7 @@ class JoinLinkPreview {
 
   factory JoinLinkPreview.fromMap(Map<String, dynamic> map) {
     return JoinLinkPreview(
-      houseName: map['house_name'] as String? ?? 'Familia',
+      houseName: map['house_name'] as String? ?? 'Família',
       status: map['status'] as String? ?? 'active',
       expiresAt: map['expires_at'] == null ? null : DateTime.parse(map['expires_at'] as String),
     );

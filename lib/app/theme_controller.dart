@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -5,7 +7,11 @@ import 'theme.dart';
 
 /// Guarda a escolha de tema (Claro, Escuro ou Automático) neste aparelho.
 class OriaThemeController extends ValueNotifier<ThemeMode> {
-  OriaThemeController() : super(ThemeMode.light);
+  OriaThemeController({DateTime Function()? clock})
+      : _clock = clock ?? DateTime.now,
+        super(ThemeMode.light);
+
+  final DateTime Function() _clock;
 
   static final OriaThemeController instance = OriaThemeController();
 
@@ -31,13 +37,11 @@ class OriaThemeController extends ValueNotifier<ThemeMode> {
     }
   }
 
-  /// Brilho efetivo para a escolha atual, dado o tema do aparelho.
-  Brightness resolve(Brightness platformBrightness) {
-    return switch (value) {
-      ThemeMode.dark => Brightness.dark,
-      ThemeMode.system => platformBrightness,
-      ThemeMode.light => Brightness.light,
-    };
+  ThemeMode get effectiveMode => _modeAt(_clock());
+
+  ThemeMode _modeAt(DateTime now) {
+    if (value != ThemeMode.system) return value;
+    return now.hour >= 19 || now.hour < 7 ? ThemeMode.dark : ThemeMode.light;
   }
 
   static ThemeMode decode(String? raw) {
@@ -55,6 +59,77 @@ class OriaThemeController extends ValueNotifier<ThemeMode> {
       ThemeMode.light => 'light',
     };
   }
+}
+
+/// Atualiza o modo automático pelo horário local, inclusive ao retomar o app.
+class OriaThemeSchedule extends StatefulWidget {
+  const OriaThemeSchedule({
+    super.key,
+    required this.controller,
+    required this.builder,
+  });
+
+  final OriaThemeController controller;
+  final Widget Function(BuildContext context, ThemeMode mode) builder;
+
+  @override
+  State<OriaThemeSchedule> createState() => _OriaThemeScheduleState();
+}
+
+class _OriaThemeScheduleState extends State<OriaThemeSchedule>
+    with WidgetsBindingObserver {
+  late ThemeMode _mode;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _mode = widget.controller.effectiveMode;
+    widget.controller.addListener(_refresh);
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void didUpdateWidget(OriaThemeSchedule oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller == oldWidget.controller) return;
+    oldWidget.controller.removeListener(_refresh);
+    widget.controller.addListener(_refresh);
+    _refresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  void _refresh() {
+    _timer?.cancel();
+    final controller = widget.controller;
+    final now = controller._clock();
+    final mode = controller._modeAt(now);
+    if (mode != _mode) setState(() => _mode = mode);
+    if (controller.value == ThemeMode.system) {
+      final elapsed = Duration(
+        seconds: now.second,
+        milliseconds: now.millisecond,
+        microseconds: now.microsecond,
+      );
+      _timer = Timer(const Duration(minutes: 1) - elapsed, _refresh);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    widget.controller.removeListener(_refresh);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _mode);
 }
 
 /// Mantém as cores de [OriaTheme] iguais ao tema ativo do app.

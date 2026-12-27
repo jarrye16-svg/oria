@@ -1,8 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import '../widgets/account_deletion_button.dart';
 import 'package:flutter/services.dart';
 
 import '../app/theme.dart';
+import '../core/friendly_error.dart';
 import '../services/house_service.dart';
+import '../services/supabase_service.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_logo.dart';
 import 'join_link_screen.dart';
@@ -48,7 +53,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         (uri.scheme != 'https' && uri.scheme != 'http') ||
         !isOriaLink(uri) ||
         (join?.isNotEmpty != true && invite?.isNotEmpty != true)) {
-      setState(() => _error = 'Cole um link de convite válido do Oria.');
+      setState(() => _error = 'Cole um link de convite válido do Ovinci.');
       return;
     }
     await Navigator.of(context).push<void>(
@@ -81,17 +86,68 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _error = null;
     });
 
+    // Casas que a pessoa já tinha antes deste pedido: depois de uma falha,
+    // uma casa nova com o mesmo nome prova que a criação chegou ao banco.
+    Set<String>? before;
+    try {
+      before = (await withTimeout(_service.getMyHouses()))
+          .map((house) => house.id)
+          .toSet();
+    } catch (_) {
+      before = null;
+    }
+
+    var created = false;
     try {
       await _service.createHouseWithDefaults(name);
+      created = true;
       await widget.onCreated();
-    } catch (_) {
+    } catch (error) {
+      // true: a casa existe; false: conferido que não existe; null: não deu
+      // para conferir (aí não dá para dizer que é seguro repetir).
+      final appeared = (!created && before != null)
+          ? await _houseAppeared(name, before)
+          : null;
+      if (appeared == true) {
+        // A resposta se perdeu no caminho, mas a casa existe: segue em
+        // frente em vez de pedir uma nova tentativa (que criaria outra).
+        try {
+          await widget.onCreated();
+          return;
+        } catch (_) {
+          created = true;
+        }
+      }
       if (!mounted) return;
       setState(
-        () => _error = 'Não consegui criar a casa agora. Confira sua conexão e tente novamente.',
+        () => _error = created
+            ? 'A casa foi criada, mas não consegui abri-la agora. '
+                'Recarregue o Ovinci para entrar nela; não crie outra.'
+            : appeared == false
+                ? 'A casa não foi criada. ${friendlyError(error)}'
+                : 'A conexão falhou e a casa pode ter sido criada. '
+                    'Recarregue o Ovinci e confira antes de tentar de novo.',
       );
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Future<bool?> _houseAppeared(String name, Set<String> before) async {
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        final houses = await withTimeout(_service.getMyHouses());
+        final target = name.trim().toLowerCase();
+        return houses.any(
+          (house) =>
+              !before.contains(house.id) &&
+              house.name.trim().toLowerCase() == target,
+        );
+      } catch (_) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+      }
+    }
+    return null;
   }
 
   Future<void> _join() async {
@@ -126,8 +182,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         () => _error = error is JoinHouseRateLimitException
             ? 'Muitas tentativas. Aguarde 15 minutos antes de tentar outro código.'
             : error is JoinHouseInvalidCodeException
-            ? 'Código inválido ou expirado. Confira o nome da família e peça um novo código.'
-            : 'Não consegui entrar na família agora. Tente novamente em instantes.',
+                ? 'Código inválido ou expirado. Confira o nome da família e peça um novo código.'
+                : 'Não consegui entrar na família agora. Tente novamente em instantes.',
       );
     } finally {
       if (mounted) setState(() => _joining = false);
@@ -162,7 +218,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Escolha uma opção para organizar as finanças no Oria.',
+                          'Escolha uma opção para organizar as finanças no Ovinci.',
                           style: TextStyle(
                             color: OriaTheme.muted,
                             fontWeight: FontWeight.w600,
@@ -190,9 +246,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             onPressed: _loading || _joining
                                 ? null
                                 : () => setState(() {
-                                    _joiningFamily = null;
-                                    _error = null;
-                                  }),
+                                      _joiningFamily = null;
+                                      _error = null;
+                                    }),
                             child: const Text('Escolher outra opção'),
                           ),
                         if (_joiningFamily == true)
@@ -299,9 +355,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               ),
                               const SizedBox(height: 16),
                               ElevatedButton(
-                                onPressed: _loading || _joining
-                                    ? null
-                                    : _create,
+                                onPressed:
+                                    _loading || _joining ? null : _create,
                                 child: Text(
                                   _loading ? 'Criando...' : 'Criar e entrar',
                                 ),
@@ -320,9 +375,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                         ],
                         if (widget.onBack != null)
                           TextButton.icon(
-                            onPressed: _loading || _joining
-                                ? null
-                                : widget.onBack,
+                            onPressed:
+                                _loading || _joining ? null : widget.onBack,
                             icon: const Icon(Icons.arrow_back_rounded),
                             label: const Text('Voltar às minhas casas'),
                           ),
@@ -335,13 +389,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                   } catch (_) {
                                     if (mounted)
                                       setState(
-                                        () => _error = 'Não consegui sair. Tente novamente.',
+                                        () => _error =
+                                            'Não consegui sair. Tente novamente.',
                                       );
                                   }
                                 },
                           icon: const Icon(Icons.logout_rounded),
                           label: const Text('Sair da conta'),
                         ),
+                        AccountDeletionButton(enabled: !_loading && !_joining),
                       ],
                     ),
                   ),

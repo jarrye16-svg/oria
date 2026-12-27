@@ -41,6 +41,7 @@ void main() {
         home: PurchaseSimulation(
             month: DateTime(2026, 12), plannedBalance: 850)));
     await t.enterText(find.byType(TextField).first, '1000');
+    await t.pumpAndSettle();
     await t.tap(find.text('À vista'));
     await t.pumpAndSettle();
     await t.tap(find.text('3 parcelas sem juros').last);

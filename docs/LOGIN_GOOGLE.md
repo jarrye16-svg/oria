@@ -5,7 +5,7 @@ o Google Cloud, o Supabase e o GitHub.
 
 - Projeto Supabase do Oria: `hrfsphtwslcjnpvcwdxl`
 - Endereço de retorno do Supabase: `https://hrfsphtwslcjnpvcwdxl.supabase.co/auth/v1/callback`
-- Versão web: `https://jarrye16-svg.github.io/oria/`
+- Versão web: `https://oria.bravuni.dev/oria/`
 - Pacote Android: `dev.bravuni.oria`
 
 ## 1. Google Cloud
@@ -35,7 +35,7 @@ ID do cliente OAuth**.
 **Cliente "Aplicativo da Web"** (usado pela web e pelo Supabase):
 
 - Nome: `Oria Web`
-- Origens JavaScript autorizadas: `https://jarrye16-svg.github.io`
+- Origens JavaScript autorizadas: `https://oria.bravuni.dev`
 - URIs de redirecionamento autorizados:
   `https://hrfsphtwslcjnpvcwdxl.supabase.co/auth/v1/callback`
 - Guarde o **ID do cliente** e a **Chave secreta do cliente**.
@@ -69,8 +69,8 @@ Vá em **Authentication → Sign In / Providers → Google** e ligue a opção.
 
 Vá em **Authentication → URL Configuration**.
 
-- **Site URL**: `https://jarrye16-svg.github.io/oria/`
-- Em **Redirect URLs**, adicione `https://jarrye16-svg.github.io/oria/**`.
+- **Site URL**: `https://oria.bravuni.dev/oria/`
+- Em **Redirect URLs**, adicione `https://oria.bravuni.dev/oria/**`.
   Assim, links de convite (`?invite=...`) continuam funcionando depois do
   login.
 

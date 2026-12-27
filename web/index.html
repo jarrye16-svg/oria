@@ -8,24 +8,32 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Oria - controle financeiro da casa.">
+  <meta name="description" content="Ovinci - controle financeiro da casa.">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#F4F7FC" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0B1220" media="(prefers-color-scheme: dark)">
   <style>
     html, body { background-color: #F4F7FC; }
     @media (prefers-color-scheme: dark) { html, body { background-color: #0B1220; } }
+    #oria-loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font: 600 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #334155; }
+    #oria-loading .spin { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #CBD5E1; border-top-color: #1D4ED8; animation: oria-spin 0.9s linear infinite; }
+    @keyframes oria-spin { to { transform: rotate(360deg); } }
+    @media (prefers-color-scheme: dark) { #oria-loading { color: #CBD5E1; } #oria-loading .spin { border-color: #334155; border-top-color: #60A5FA; } }
+    @media (prefers-reduced-motion: reduce) { #oria-loading .spin { animation-duration: 3s; } }
   </style>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="favicon.png"/>
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Oria">
+  <meta name="apple-mobile-web-app-title" content="Ovinci">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <title>Oria</title>
+  <title>Ovinci</title>
 </head>
 <body>
-<script src="oria_chrome.js"></script>
+<!-- Aparece enquanto o app é baixado; o Ovinci remove ao desenhar a primeira tela. -->
+<div id="oria-loading" role="status" aria-live="polite"><div class="spin" aria-hidden="true"></div><div>Carregando o Ovinci…</div></div>
+<script src="oria_chrome.js?v=2"></script>
+<script src="oria_push.js?v=2"></script>
 <script src="flutter_bootstrap.js?v=27" async></script>
 </body>
 </html>

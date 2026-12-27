@@ -15,6 +15,8 @@ class Entry {
   final String? mode;
   final String? cardId;
   final String? goalId;
+  final String? installmentSeriesId;
+  final DateTime? updatedAt;
 
   const Entry({
     required this.id,
@@ -33,6 +35,8 @@ class Entry {
     required this.mode,
     required this.cardId,
     required this.goalId,
+    this.installmentSeriesId,
+    this.updatedAt,
   });
 
   factory Entry.fromMap(Map<String, dynamic> map) {
@@ -45,19 +49,33 @@ class Entry {
       type: map['type'] as String,
       status: map['status'] as String,
       competenceMonth: DateTime.parse(map['competence_month'] as String),
-      dueDate: map['due_date'] == null ? null : DateTime.parse(map['due_date'] as String),
+      dueDate: map['due_date'] == null
+          ? null
+          : DateTime.parse(map['due_date'] as String),
       responsible: map['responsible'] as String?,
       notes: map['notes'] as String?,
       isRecurring: map['is_recurring'] as bool? ?? false,
-      paidAt: map['paid_at'] == null ? null : DateTime.parse(map['paid_at'] as String),
+      paidAt: map['paid_at'] == null
+          ? null
+          : DateTime.parse(map['paid_at'] as String),
       mode: map['mode'] as String?,
       cardId: map['card_id'] as String?,
       goalId: map['goal_id'] as String?,
+      installmentSeriesId: map['installment_series_id'] as String?,
+      updatedAt: DateTime.tryParse('${map['updated_at'] ?? ''}'),
     );
   }
 
-  bool get isIncome => type == 'income';
-  bool get isExpense => type == 'expense';
+  bool get canReclassify =>
+      cardId == null &&
+      goalId == null &&
+      installmentSeriesId == null &&
+      !isRecurring;
+
+  bool get isIncome =>
+      type == 'income' ||
+      (mode == 'income' && cardId == null && goalId == null);
+  bool get isExpense => !isIncome && type == 'expense';
   bool get isPaid => status == 'paid';
   bool get countsInPlanned => status != 'ignored' && status != 'canceled';
   bool get countsInReal => status == 'paid' || status == 'partial';

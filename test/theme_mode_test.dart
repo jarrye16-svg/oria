@@ -27,10 +27,30 @@ void main() {
     expect(reopened.value, ThemeMode.dark);
   });
 
-  test('automático segue o tema do aparelho', () {
-    final controller = OriaThemeController()..value = ThemeMode.system;
-    expect(controller.resolve(Brightness.dark), Brightness.dark);
-    expect(controller.resolve(Brightness.light), Brightness.light);
+  test('automático usa o horário local, inclusive na virada do dia', () async {
+    SharedPreferences.setMockInitialValues(
+        {OriaThemeController.storageKey: 'system'});
+    var now = DateTime(2026, 12, 14, 6, 59, 59);
+    final controller = OriaThemeController(clock: () => now);
+    addTearDown(controller.dispose);
+    await controller.load();
+    expect(controller.value, ThemeMode.system);
+    expect(controller.effectiveMode, ThemeMode.dark);
+
+    now = DateTime(2026, 12, 14, 7);
+    expect(controller.effectiveMode, ThemeMode.light);
+    now = DateTime(2026, 12, 14, 18, 59, 59);
+    expect(controller.effectiveMode, ThemeMode.light);
+    now = DateTime(2026, 12, 14, 19);
+    expect(controller.effectiveMode, ThemeMode.dark);
+    now = DateTime(2026, 12, 15);
+    expect(controller.effectiveMode, ThemeMode.dark);
+
+    await controller.select(ThemeMode.light);
+    expect(controller.effectiveMode, ThemeMode.light);
+    now = DateTime(2026, 12, 15, 12);
+    await controller.select(ThemeMode.dark);
+    expect(controller.effectiveMode, ThemeMode.dark);
     expect(OriaThemeController.decode('qualquer'), ThemeMode.light);
   });
 
@@ -48,15 +68,16 @@ void main() {
     expect(OriaTheme.background, OriaPalette.dark.background);
     expect(OriaTheme.text, OriaPalette.dark.text);
     expect(OriaTheme.dark().brightness, Brightness.dark);
-    expect(OriaTheme.dark().scaffoldBackgroundColor, OriaPalette.dark.background);
+    expect(
+        OriaTheme.dark().scaffoldBackgroundColor, OriaPalette.dark.background);
   });
 
   testWidgets('trocar em Aparência muda o tema na hora', (tester) async {
     final controller = OriaThemeController();
     await tester.pumpWidget(
-      ValueListenableBuilder<ThemeMode>(
-        valueListenable: controller,
-        builder: (context, mode, _) => MaterialApp(
+      OriaThemeSchedule(
+        controller: controller,
+        builder: (context, mode) => MaterialApp(
           theme: OriaTheme.light(),
           darkTheme: OriaTheme.dark(),
           themeMode: mode,
@@ -90,5 +111,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(OriaTheme.isDark, isFalse);
     expect(fundo(), OriaPalette.light.surface);
+  });
+
+  testWidgets('Automático muda às 19h aberto e às 7h ao retomar',
+      (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    var now = DateTime(2026, 12, 14, 18, 59, 59);
+    final controller = OriaThemeController(clock: () => now)
+      ..value = ThemeMode.system;
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      OriaThemeSchedule(
+        controller: controller,
+        builder: (context, mode) => MaterialApp(
+          theme: OriaTheme.light(),
+          darkTheme: OriaTheme.dark(),
+          themeMode: mode,
+          themeAnimationDuration: Duration.zero,
+          builder: (context, child) => OriaThemeSync(child: child!),
+          home: Scaffold(
+            body: Column(
+              children: [
+                ThemeModeSelector(controller: controller),
+                Expanded(
+                  child: Builder(
+                    builder: (context) => ColoredBox(
+                      key: const Key('fundo-automatico'),
+                      color: OriaTheme.surface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Color fundo() => tester
+        .widget<ColoredBox>(find.byKey(const Key('fundo-automatico')))
+        .color;
+
+    expect(fundo(), OriaPalette.light.surface);
+    expect(find.textContaining('Agora está no modo claro.'), findsOneWidget);
+
+    now = DateTime(2026, 12, 14, 19);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(OriaTheme.isDark, isTrue);
+    expect(fundo(), OriaPalette.dark.surface);
+    expect(find.textContaining('Agora está no modo escuro.'), findsOneWidget);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    now = DateTime(2026, 12, 15, 7);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(OriaTheme.isDark, isFalse);
+    expect(fundo(), OriaPalette.light.surface);
+    expect(find.textContaining('Agora está no modo claro.'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
   });
 }

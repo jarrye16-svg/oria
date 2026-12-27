@@ -5,6 +5,7 @@ enum OriaGlyph {
   month,
   cards,
   reserve,
+  analysis,
   settings,
   income,
   expense,
@@ -127,6 +128,18 @@ class _GlyphPainter extends CustomPainter {
           ..lineTo(16, 7));
         line(8, 17.4, 13.5, 17.4);
         line(11, 14.2, 16, 14.2);
+      case OriaGlyph.analysis:
+        // Monthly bars and a trend ending at a hollow data point.
+        line(3.8, 20.2, 20.2, 20.2);
+        line(6.5, 20.2, 6.5, 15.5);
+        line(12, 20.2, 12, 12.5);
+        line(17.5, 20.2, 17.5, 13.8);
+        path(Path()
+          ..moveTo(4.2, 11.6)
+          ..lineTo(9.1, 7.6)
+          ..lineTo(13.3, 9.3)
+          ..lineTo(18.2, 5.8));
+        canvas.drawCircle(const Offset(19.8, 4.7), 1.9, stroke);
       case OriaGlyph.settings:
         line(6, 3.5, 6, 11);
         line(6, 16, 6, 20.5);
