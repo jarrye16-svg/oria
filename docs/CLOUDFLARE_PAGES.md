@@ -45,8 +45,7 @@ está autorizado no Supabase Auth. Teste esses dois no domínio oficial.
 1. **Versão com problema:** no projeto do Pages, em Deployments, escolha a
    publicação anterior e use *Rollback to this deployment*.
 2. **Problema no Pages:** remova `oria.bravuni.dev` dos domínios do projeto e
-   recrie o CNAME `oria` (proxied) para o túnel do servidor anterior. O destino
+   recrie o registro `oria` (proxied) apontando para o túnel `oria`. O destino
    exato está em `SRV-ORIA.md` (arquivo local). O servidor precisa estar ligado.
 
-O túnel do servidor anterior também atende outro site. Não o exclua nem desligue
-o aparelho por causa desta migração.
+Mantenha o túnel `oria` e o servidor anterior intactos até a homologação final.
