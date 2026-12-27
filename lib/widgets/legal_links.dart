@@ -82,17 +82,20 @@ class LegalConsentField extends StatelessWidget {
         builder: (field) => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CheckboxListTile(
-              value: value,
-              onChanged: (next) {
-                onChanged(next ?? false);
-                field.didChange(next ?? false);
-              },
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              title: const Text(
-                'Li e aceito os Termos de Uso e a Política de Privacidade.',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            Material(
+              type: MaterialType.transparency,
+              child: CheckboxListTile(
+                value: value,
+                onChanged: (next) {
+                  onChanged(next ?? false);
+                  field.didChange(next ?? false);
+                },
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text(
+                  'Li e aceito os Termos de Uso e a Política de Privacidade.',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
               ),
             ),
             Wrap(

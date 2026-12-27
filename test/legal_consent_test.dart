@@ -6,7 +6,7 @@ import 'package:oria/widgets/legal_links.dart';
 
 void main() {
   Future<void> open(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(375, 1600);
+    tester.view.physicalSize = const Size(600, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
