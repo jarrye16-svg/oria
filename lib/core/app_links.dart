@@ -8,7 +8,10 @@ import 'preview_config.dart';
 /// de convite, de entrada na casa e de redefinição de senha apontam para a
 /// versão web, que funciona em qualquer celular.
 const String kOriaPublicWebUrl =
-    isOriaPreview ? previewUrl : 'https://oria.bravuni.dev/oria/';
+    isOriaPreview ? previewUrl : 'https://ovinci.bravuni.dev/oria/';
+
+/// Endereço anterior. Convites já enviados com ele continuam válidos.
+const String kLegacyPublicWebUrl = 'https://oria.bravuni.dev/oria/';
 
 /// Base usada para montar links compartilháveis.
 ///
@@ -31,5 +34,6 @@ bool isOriaLink(Uri uri) {
   }
   final origin = uri.origin;
   return origin == appBaseUri().origin ||
-      origin == Uri.parse(kOriaPublicWebUrl).origin;
+      origin == Uri.parse(kOriaPublicWebUrl).origin ||
+      origin == Uri.parse(kLegacyPublicWebUrl).origin;
 }

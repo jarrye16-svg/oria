@@ -18,7 +18,7 @@ O site web/PWA é compilado e servido pelo Cloudflare Pages
 projeto Supabase existente. Endereço atual:
 
 ```txt
-https://oria.bravuni.dev/oria/
+https://ovinci.bravuni.dev/oria/
 ```
 
 ## Supabase
