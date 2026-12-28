@@ -8,6 +8,7 @@ import '../core/input_validation.dart';
 import '../services/auth_service.dart';
 import '../widgets/app_logo.dart';
 import '../widgets/google_sign_in_button.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/parlavinci_signature.dart';
 import '../core/app_links.dart';
 
@@ -40,6 +41,7 @@ class _LoginScreenState extends State<LoginScreen>
   late final Animation<Offset> _slide;
 
   bool _creating = false;
+  bool _acceptedLegal = false;
   bool _loading = false;
   bool _obscurePassword = true;
   bool _successMessage = false;
@@ -102,6 +104,13 @@ class _LoginScreenState extends State<LoginScreen>
 
   Future<void> _signInWithGoogle() async {
     if (_loading) return;
+    if (_creating && !_acceptedLegal) {
+      setState(() {
+        _successMessage = false;
+        _message = LegalConsentField.requiredMessage;
+      });
+      return;
+    }
 
     FocusScope.of(context).unfocus();
 
@@ -157,14 +166,10 @@ class _LoginScreenState extends State<LoginScreen>
           password: _passwordController.text,
         );
 
+        // Sem confirmação por e-mail no Supabase, a conta já nasce com sessão.
+        // Com a confirmação ligada, não há sessão e o fluxo segue pelo código.
         if (response.session != null) {
-          await _auth.signOut();
-          if (!mounted) return;
-          setState(() {
-            _message =
-                'A confirmação por código ainda não está ativada para o cadastro. Tente novamente mais tarde.';
-            _successMessage = false;
-          });
+          await widget.onLoggedIn();
           return;
         }
 
@@ -540,6 +545,8 @@ class _LoginScreenState extends State<LoginScreen>
                           _LoginCard(state: this),
                           const SizedBox(height: 18),
                           const ParlavinciSignature(),
+                          const SizedBox(height: 10),
+                          const LegalFooter(),
                         ],
                       ),
                     ),
@@ -766,6 +773,14 @@ class _LoginCard extends StatelessWidget {
                     ? 'As senhas não são iguais.'
                     : null,
               ),
+              const SizedBox(height: 8),
+              LegalConsentField(
+                value: state._acceptedLegal,
+                onChanged: (value) => state.updateState(() {
+                  state._acceptedLegal = value;
+                  state._message = null;
+                }),
+              ),
             ],
             if (!state._verificationCodeSent &&
                 state.widget.inviteMode &&
@@ -845,6 +860,18 @@ class _LoginCard extends StatelessWidget {
               GoogleSignInButton(
                 onPressed: state._loading ? null : state._signInWithGoogle,
               ),
+              if (!state._creating) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Se for seu primeiro acesso, ao continuar com o Google você aceita os Termos de Uso e a Política de Privacidade.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: OriaTheme.muted,
+                    fontSize: 12,
+                    height: 1.35,
+                  ),
+                ),
+              ],
             ],
             if (state._message != null) ...[
               const SizedBox(height: 12),

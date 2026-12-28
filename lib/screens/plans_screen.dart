@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/theme.dart';
 import '../models/house_access.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/page_intro.dart';
 
 class PlansScreen extends StatelessWidget {
@@ -38,6 +39,11 @@ class PlansScreen extends StatelessWidget {
                             fontSize: 20, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 8),
                     const Text('R\$ 19,99 por mês'),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Ainda não há cobrança. Quando a assinatura abrir, ela será renovada todo mês pelo preço mostrado aqui, até você cancelar.',
+                      style: TextStyle(color: OriaTheme.muted),
+                    ),
                     const SizedBox(height: 18),
                     FilledButton.icon(
                       onPressed: () => Navigator.of(context).push(
@@ -57,6 +63,19 @@ class PlansScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              const _PlanPromise(
+                icon: Icons.event_busy_outlined,
+                title: 'Cancelamento fácil',
+                text:
+                    'Você poderá cancelar nesta tela. O acesso continua até o fim do período pago.',
+              ),
+              const _PlanPromise(
+                icon: Icons.currency_exchange_rounded,
+                title: 'Reembolso em até 7 dias',
+                text:
+                    'Se desistir em até 7 dias da contratação, devolvemos o valor integral.',
+              ),
+              const SizedBox(height: 6),
               if (access.trialEnd != null)
                 Text('Teste encerrado em ${_formatDate(access.trialEnd!)}.'),
               const SizedBox(height: 10),
@@ -64,6 +83,8 @@ class PlansScreen extends StatelessWidget {
                 'Nada será apagado. Você continua podendo consultar e exportar os dados da casa.',
                 style: TextStyle(color: OriaTheme.muted),
               ),
+              const SizedBox(height: 18),
+              const LegalFooter(),
             ],
           ),
         ),
@@ -71,6 +92,41 @@ class PlansScreen extends StatelessWidget {
 
   static String _formatDate(DateTime date) =>
       '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+}
+
+class _PlanPromise extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String text;
+
+  const _PlanPromise({
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: OriaTheme.blue),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(text, style: TextStyle(color: OriaTheme.muted)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
 }
 
 class _ComingSoonScreen extends StatelessWidget {

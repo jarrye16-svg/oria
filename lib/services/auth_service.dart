@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/legal.dart';
 import 'supabase_service.dart';
 import 'push_notification_service.dart';
 
@@ -51,7 +52,12 @@ class AuthService {
     final response = await supabase.auth.signUp(
       email: email.trim().toLowerCase(),
       password: password,
-      data: {'full_name': name.trim()},
+      // O cadastro só é enviado depois do aceite na tela (LegalConsentField).
+      data: {
+        'full_name': name.trim(),
+        'legal_version': legalVersion,
+        'legal_accepted_at': DateTime.now().toUtc().toIso8601String(),
+      },
     );
 
     if (response.user == null) {
