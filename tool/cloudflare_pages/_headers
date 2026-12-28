@@ -1,13 +1,13 @@
+# Tudo em /oria/ é revalidado a cada uso (ETag, resposta 304). Sem isso, a
+# Cloudflare manda o navegador guardar por 4 horas, inclusive a página HTML que o
+# Pages devolve no lugar de um arquivo ainda não propagado durante um deploy.
 /*
   X-Content-Type-Options: nosniff
+/oria/*
+  Cache-Control: no-cache
 /oria/
+  ! Cache-Control
   Cache-Control: no-store
-/oria/manifest.json
-  Cache-Control: no-cache
-/oria/version.json
-  Cache-Control: no-cache
-/oria/flutter_service_worker.js
-  Cache-Control: no-cache
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
 https://:version.:project.pages.dev/*
